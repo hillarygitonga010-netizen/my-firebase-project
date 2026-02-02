@@ -7,6 +7,7 @@ import {
   ImageIcon,
   Users,
   ArrowRight,
+  MessageCircle,
 } from "lucide-react";
 import {
   Card,
@@ -19,6 +20,12 @@ import {
 import { Button } from "@/components/ui/button";
 
 const features = [
+  {
+    title: "AI Chat",
+    description: "Chat with Hillbot for instant academic assistance.",
+    href: "/dashboard/chat",
+    icon: MessageCircle,
+  },
   {
     title: "Lab Report Generator",
     description: "Generate a humanized lab report from a photo of your notes.",
