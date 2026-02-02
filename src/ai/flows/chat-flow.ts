@@ -12,7 +12,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const MessageSchema = z.object({
+const MessageSchema = z.object({
   role: z.enum(['user', 'model']),
   content: z.string(),
 });
