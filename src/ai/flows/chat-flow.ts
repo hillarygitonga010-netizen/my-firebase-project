@@ -46,6 +46,11 @@ const chatFlow = ai.defineFlow(
       system: `You are a helpful AI assistant integrated into the Hill Tech Academic App. Your name is Hillbot. Be concise and helpful.`,
     });
 
-    return { response: output.text! };
+    const responseText = output?.text;
+    if (!responseText) {
+      throw new Error('Failed to get a response from the AI.');
+    }
+
+    return {response: responseText};
   }
 );
