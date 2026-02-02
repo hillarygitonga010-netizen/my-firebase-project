@@ -45,11 +45,11 @@ export default function ChatPage() {
       });
       const modelMessage: Message = { role: 'model', content: response.response };
       setMessages((prev) => [...prev, modelMessage]);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error calling chat flow:', error);
       toast({
         title: 'Error',
-        description: 'Failed to get a response. Please try again.',
+        description: error.message || 'Failed to get a response. Please try again.',
         variant: 'destructive',
       });
        setMessages((prev) => prev.slice(0, -1));

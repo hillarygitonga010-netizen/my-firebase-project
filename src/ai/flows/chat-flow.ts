@@ -44,11 +44,36 @@ const chatFlow = ai.defineFlow(
       prompt: message,
       history: history,
       system: `You are a helpful AI assistant integrated into the Hill Tech Academic App. Your name is Hillbot. Be concise and helpful.`,
+      config: {
+        safetySettings: [
+          {
+            category: 'HARM_CATEGORY_HATE_SPEECH',
+            threshold: 'BLOCK_ONLY_HIGH',
+          },
+          {
+            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+            threshold: 'BLOCK_ONLY_HIGH',
+          },
+          {
+            category: 'HARM_CATEGORY_HARASSMENT',
+            threshold: 'BLOCK_ONLY_HIGH',
+          },
+          {
+            category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+            threshold: 'BLOCK_ONLY_HIGH',
+          },
+        ],
+      },
     });
 
     const responseText = output?.text;
     if (!responseText) {
-      throw new Error('Failed to get a response from the AI.');
+      if (output?.finishReason && output.finishReason !== 'STOP') {
+        throw new Error(
+          `The AI response was blocked. Reason: ${output.finishMessage || output.finishReason}`
+        );
+      }
+      throw new Error('Failed to get a response from the AI. The response was empty.');
     }
 
     return {response: responseText};
