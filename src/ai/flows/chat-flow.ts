@@ -69,11 +69,16 @@ const chatFlow = ai.defineFlow(
     const responseText = output?.text;
     if (!responseText) {
       if (output?.finishReason && output.finishReason !== 'STOP') {
-        throw new Error(
-          `The AI response was blocked. Reason: ${output.finishMessage || output.finishReason}`
-        );
+        return {
+          response: `I am unable to provide a response. Reason: ${
+            output.finishMessage || output.finishReason
+          }. Please try a different prompt.`,
+        };
       }
-      throw new Error('Failed to get a response from the AI. The response was empty.');
+      return {
+        response:
+          "I'm sorry, I couldn't generate a response. Please try rephrasing your message or try again later.",
+      };
     }
 
     return {response: responseText};
