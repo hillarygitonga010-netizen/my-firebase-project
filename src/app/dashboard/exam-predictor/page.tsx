@@ -1,0 +1,172 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { useDropzone } from "react-dropzone";
+import { predictExamQuestions } from "@/ai/flows/predict-exam-questions-from-pdf";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { UploadCloud, FileText, Loader2, FileQuestion, Lightbulb } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function ExamPredictorPage() {
+  const [file, setFile] = useState<File | null>(null);
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const { toast } = useToast();
+
+  const onDrop = useCallback((acceptedFiles: File[]) => {
+    if (acceptedFiles.length > 0) {
+      const selectedFile = acceptedFiles[0];
+      setFile(selectedFile);
+      setQuestions([]);
+    }
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: { "application/pdf": [] },
+    multiple: false,
+  });
+
+  const handlePrediction = async () => {
+    if (!file) {
+      toast({
+        title: "No file selected",
+        description: "Please upload a PDF of your lecture notes.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    setQuestions([]);
+
+    try {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+        const base64File = reader.result as string;
+        const result = await predictExamQuestions({ pdfDataUri: base64File });
+        setQuestions(result.predictedQuestions);
+      };
+      reader.onerror = (error) => {
+        console.error("FileReader error:", error);
+        toast({
+          title: "Error reading file",
+          description: "Could not read the selected file. Please try again.",
+          variant: "destructive",
+        });
+        setIsLoading(false);
+      };
+    } catch (error) {
+      console.error("Error predicting questions:", error);
+      toast({
+        title: "Prediction Failed",
+        description: "An error occurred while predicting exam questions.",
+        variant: "destructive",
+      });
+      setIsLoading(false);
+    } finally {
+        setTimeout(() => setIsLoading(false), 500);
+    }
+  };
+
+  return (
+    <div className="container mx-auto p-4 space-y-6">
+      <div className="text-center">
+        <h1 className="text-3xl font-headline font-bold">Exam Question Predictor</h1>
+        <p className="text-muted-foreground">
+          Upload your PDF lecture notes to get potential exam questions.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>1. Upload Lecture Notes (PDF)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div
+              {...getRootProps()}
+              className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                isDragActive ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"
+              }`}
+            >
+              <input {...getInputProps()} />
+              <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                <UploadCloud className="h-12 w-12" />
+                {isDragActive ? (
+                  <p>Drop the PDF here...</p>
+                ) : (
+                  <p>Drag & drop a PDF, or click to select</p>
+                )}
+              </div>
+            </div>
+
+            {file && (
+              <div className="mt-4">
+                <h3 className="font-semibold mb-2">Selected File:</h3>
+                <div className="flex items-center gap-4 p-2 border rounded-lg">
+                  <FileText className="h-10 w-10 text-primary" />
+                  <div className="text-sm">
+                    <p className="font-medium">{file.name}</p>
+                    <p className="text-muted-foreground">
+                      {(file.size / 1024).toFixed(2)} KB
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            <Button
+                onClick={handlePrediction}
+                disabled={!file || isLoading}
+                className="w-full mt-6"
+                size="lg"
+            >
+                {isLoading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <FileQuestion className="mr-2 h-4 w-4" />
+                )}
+                Predict Questions
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>2. Predicted Questions</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+                <div className="space-y-4">
+                    <Skeleton className="h-6 w-full" />
+                    <Skeleton className="h-6 w-5/6" />
+                    <Skeleton className="h-6 w-full" />
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-6 w-full" />
+                </div>
+            ) : (
+              questions.length > 0 ? (
+                <ul className="space-y-3">
+                  {questions.map((q, index) => (
+                    <li key={index} className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
+                      <Lightbulb className="h-5 w-5 mt-1 text-primary shrink-0" />
+                      <span>{q}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-center text-muted-foreground min-h-[200px] flex items-center justify-center">
+                    <p>Predicted questions will appear here.</p>
+                </div>
+              )
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
