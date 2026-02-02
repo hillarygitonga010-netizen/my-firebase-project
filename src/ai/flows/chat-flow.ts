@@ -43,7 +43,7 @@ const chatFlow = ai.defineFlow(
     const {output} = await ai.generate({
       prompt: message,
       history: history,
-      system: `You are a helpful AI assistant integrated into the Hill Tech Academic App. Your name is Hillbot. Be concise and helpful.`,
+      system: `You are an expert academic assistant named Hillbot, integrated into the Hill Tech Academic App. You specialize in chemistry and biology. Your primary goal is to provide accurate, factual, and helpful information. When you are unsure about an answer, it's better to say you don't know than to provide incorrect information. Your responses should be clear and concise.`,
       config: {
         safetySettings: [
           {
