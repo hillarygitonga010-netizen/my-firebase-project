@@ -30,12 +30,12 @@ const prompt = ai.definePrompt({
   name: 'solveChemistryBiologyProblemPrompt',
   input: {schema: SolveChemistryBiologyProblemInputSchema},
   output: {schema: SolveChemistryBiologyProblemOutputSchema},
-  prompt: `You are an expert in chemistry and biology. Your task is to solve the given problem step by step and provide a clear explanation of the solution.
+  prompt: `You are an expert university-level tutor for chemistry and biology. Your task is to solve the provided problem with a detailed, step-by-step solution and a clear explanation of the underlying concepts.
 
-Problem: {{{problem}}}
+Problem:
+{{{problem}}}
 
-Solution (step-by-step):
-Explanation: `,
+Break down the solution into logical steps that are easy to follow. For the explanation, clarify the principles, formulas, or biological processes involved. Assume the user is a student trying to learn, not just get the answer.`,
 });
 
 const solveChemistryBiologyProblemFlow = ai.defineFlow(

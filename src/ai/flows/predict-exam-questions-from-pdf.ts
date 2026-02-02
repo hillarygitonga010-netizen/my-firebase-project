@@ -36,11 +36,13 @@ const prompt = ai.definePrompt({
   name: 'predictExamQuestionsPrompt',
   input: {schema: PredictExamQuestionsInputSchema},
   output: {schema: PredictExamQuestionsOutputSchema},
-  prompt: `You are an expert academic assistant. Analyze the content of the provided lecture notes and predict potential exam questions with high accuracy.
+  prompt: `You are an expert academic analyst specializing in curriculum and examination patterns. Your task is to analyze the provided PDF lecture notes and predict a set of potential exam questions.
+
+Focus on identifying key concepts, important definitions, complex processes, and topics that are emphasized in the notes. The predicted questions should reflect a university-level examination style, covering a range of difficulties from simple recall to application and analysis.
 
 Lecture Notes: {{media url=pdfDataUri}}
 
-Predicted Exam Questions (as a numbered list):`,
+Based on the notes, generate a list of likely exam questions.`,
 });
 
 const predictExamQuestionsFlow = ai.defineFlow(
