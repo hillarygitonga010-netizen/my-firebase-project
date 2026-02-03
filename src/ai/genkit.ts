@@ -1,6 +1,5 @@
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/google-genai';
-import next from '@genkit-ai/next';
 
 if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'YOUR_API_KEY_HERE') {
   throw new Error(
@@ -9,6 +8,6 @@ if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'YOUR_API_KEY_
 }
 
 export const ai = genkit({
-  plugins: [googleAI(), (next as any).default || next],
+  plugins: [googleAI()],
   model: 'googleai/gemini-2.5-flash',
 });
