@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Wand2, ArrowRight } from "lucide-react";
+import { Loader2, ArrowDown } from "lucide-react";
 import { PdfDisplay } from "@/components/pdf-display";
 
 export default function TextHumanizerPage() {
@@ -52,8 +52,8 @@ export default function TextHumanizerPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <Card>
+      <div className="flex flex-col items-center gap-6">
+        <Card className="w-full max-w-4xl">
           <CardHeader>
             <CardTitle>Original Text</CardTitle>
             <CardDescription>Paste your AI-generated text here.</CardDescription>
@@ -63,12 +63,27 @@ export default function TextHumanizerPage() {
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Paste text here..."
-              className="min-h-[300px] text-base"
+              className="min-h-[250px] text-base"
             />
           </CardContent>
         </Card>
 
-        <Card>
+        <div className="flex justify-center">
+            <Button
+            onClick={handleHumanize}
+            disabled={isLoading || !inputText.trim()}
+            size="lg"
+            >
+            {isLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+                <ArrowDown className="mr-2 h-4 w-4" />
+            )}
+            Humanize Text
+            </Button>
+        </div>
+
+        <Card className="w-full max-w-4xl">
           <CardHeader>
             <CardTitle>Humanized Text (PDF)</CardTitle>
             <CardDescription>The rewritten, natural-sounding text will appear here as a PDF.</CardDescription>
@@ -82,21 +97,6 @@ export default function TextHumanizerPage() {
             />
           </CardContent>
         </Card>
-      </div>
-
-      <div className="text-center">
-        <Button
-          onClick={handleHumanize}
-          disabled={isLoading || !inputText.trim()}
-          size="lg"
-        >
-          {isLoading ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Wand2 className="mr-2 h-4 w-4" />
-          )}
-          Humanize Text
-        </Button>
       </div>
     </div>
   );
