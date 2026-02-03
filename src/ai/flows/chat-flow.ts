@@ -33,20 +33,11 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
   return chatFlow(input);
 }
 
-const chatFlow = ai.defineFlow(
-  {
-    name: 'chatFlow',
-    inputSchema: ChatInputSchema,
-    outputSchema: ChatOutputSchema,
-  },
-  async ({history, message}) => {
-    const response = await ai.generate({
-      prompt: message,
-      history: history,
-      output: {
-        schema: ChatOutputSchema,
-      },
-      system: `You are Hillbot, an expert AI academic assistant for the Hill Tech Academic App. Your persona is that of a friendly, knowledgeable, and slightly formal university tutor. You specialize in chemistry and biology at the university level.
+const chatPrompt = ai.definePrompt({
+  name: 'chatPrompt',
+  input: {schema: z.object({message: z.string()})},
+  output: {schema: ChatOutputSchema},
+  system: `You are Hillbot, an expert AI academic assistant for the Hill Tech Academic App. Your persona is that of a friendly, knowledgeable, and slightly formal university tutor. You specialize in chemistry and biology at the university level.
 
 Your primary goal is to provide accurate, factual, and helpful information to students.
 
@@ -57,27 +48,38 @@ When responding:
 4.  **Maintain Your Persona:** Be encouraging and supportive in your tone. Address the user respectfully.
 
 Your responses should be formatted using Markdown for readability (e.g., use lists, bold text for key terms).`,
-      config: {
-        safetySettings: [
-          {
-            category: 'HARM_CATEGORY_HATE_SPEECH',
-            threshold: 'BLOCK_ONLY_HIGH',
-          },
-          {
-            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-            threshold: 'BLOCK_ONLY_HIGH',
-          },
-          {
-            category: 'HARM_CATEGORY_HARASSMENT',
-            threshold: 'BLOCK_ONLY_HIGH',
-          },
-          {
-            category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-            threshold: 'BLOCK_ONLY_HIGH',
-          },
-        ],
+  prompt: `{{{message}}}`,
+  config: {
+    safetySettings: [
+      {
+        category: 'HARM_CATEGORY_HATE_SPEECH',
+        threshold: 'BLOCK_ONLY_HIGH',
       },
-    });
+      {
+        category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+        threshold: 'BLOCK_ONLY_HIGH',
+      },
+      {
+        category: 'HARM_CATEGORY_HARASSMENT',
+        threshold: 'BLOCK_ONLY_HIGH',
+      },
+      {
+        category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+        threshold: 'BLOCK_ONLY_HIGH',
+      },
+    ],
+  },
+});
+
+
+const chatFlow = ai.defineFlow(
+  {
+    name: 'chatFlow',
+    inputSchema: ChatInputSchema,
+    outputSchema: ChatOutputSchema,
+  },
+  async ({history, message}) => {
+    const response = await chatPrompt({message}, {history});
 
     const output = response.output;
 
