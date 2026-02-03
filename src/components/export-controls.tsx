@@ -1,8 +1,5 @@
 'use client';
 
-import { jsPDF } from 'jspdf';
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx';
-import { saveAs } from 'file-saver';
 import { Button } from '@/components/ui/button';
 import { FileText, FileType } from 'lucide-react';
 
@@ -17,7 +14,9 @@ export function ExportControls({ title, content, fileName }: ExportControlsProps
     return null;
   }
 
-  const generatePdf = () => {
+  const generatePdf = async () => {
+    const { jsPDF } = await import('jspdf');
+
     const pdf = new jsPDF({
       orientation: 'p',
       unit: 'mm',
@@ -77,7 +76,10 @@ export function ExportControls({ title, content, fileName }: ExportControlsProps
     pdf.save(`${fileName}.pdf`);
   };
 
-  const generateWord = () => {
+  const generateWord = async () => {
+    const { Document, Packer, Paragraph, TextRun, AlignmentType } = await import('docx');
+    const { saveAs } = await import('file-saver');
+
     const paragraphs: Paragraph[] = [];
     
     paragraphs.push(
