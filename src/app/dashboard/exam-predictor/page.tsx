@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { UploadCloud, FileText, Loader2, FileQuestion } from "lucide-react";
-import { PdfDisplay } from "@/components/pdf-display";
+import { ExportControls } from "@/components/export-controls";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ExamPredictorPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -136,16 +137,35 @@ export default function ExamPredictorPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>2. Predicted Questions (PDF)</CardTitle>
-            <CardDescription>Predicted questions from your document are displayed below as a PDF.</CardDescription>
+            <CardTitle>2. Predicted Questions</CardTitle>
+            <CardDescription>Predicted questions from your document are displayed below.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <PdfDisplay 
-                title="Predicted Exam Questions"
-                content={questions.map((q, i) => `${i+1}. ${q}`)}
-                isLoading={isLoading} 
-                fileName="predicted_questions"
-            />
+          <CardContent className="min-h-[490px]">
+            {isLoading ? (
+               <div className="space-y-4 p-4 border rounded-md min-h-[490px] flex flex-col justify-center">
+                  <Skeleton className="h-8 w-3/4 mb-4" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <p className="text-muted-foreground mt-4">Predicting questions...</p>
+              </div>
+            ) : questions.length > 0 ? (
+              <div>
+                <div className="p-4 border rounded-md bg-muted/20 min-h-[350px] whitespace-pre-wrap font-mono text-sm">
+                  <ol className="list-decimal list-inside space-y-2">
+                    {questions.map((q, i) => <li key={i}>{q}</li>)}
+                  </ol>
+                </div>
+                <ExportControls 
+                    title="Predicted Exam Questions"
+                    content={questions.map((q, i) => `${i+1}. ${q}`).join('\n')}
+                    fileName="predicted_questions"
+                />
+              </div>
+            ) : (
+              <div className="text-center text-muted-foreground min-h-[490px] flex items-center justify-center border rounded-md">
+                  <p>Predicted questions will appear here.</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

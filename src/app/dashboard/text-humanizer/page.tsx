@@ -7,7 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ArrowDown } from "lucide-react";
-import { PdfDisplay } from "@/components/pdf-display";
+import { ExportControls } from "@/components/export-controls";
+import { Skeleton } from "@/components/ui/skeleton";
+
 
 export default function TextHumanizerPage() {
   const [inputText, setInputText] = useState<string>("");
@@ -85,16 +87,33 @@ export default function TextHumanizerPage() {
 
         <Card className="w-full max-w-4xl">
           <CardHeader>
-            <CardTitle>Humanized Text (PDF)</CardTitle>
-            <CardDescription>The rewritten, natural-sounding text will appear here as a PDF.</CardDescription>
+            <CardTitle>Humanized Text</CardTitle>
+            <CardDescription>The rewritten, natural-sounding text will appear here.</CardDescription>
           </CardHeader>
           <CardContent className="min-h-[300px]">
-            <PdfDisplay 
-                title="Humanized Text"
-                content={humanizedText}
-                isLoading={isLoading}
-                fileName="humanized_text"
-            />
+            {isLoading ? (
+              <div className="space-y-4 p-4 border rounded-md min-h-[300px] flex flex-col justify-center">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-5/6" />
+                   <Skeleton className="h-4 w-full" />
+                  <p className="text-muted-foreground mt-4">Humanizing text...</p>
+              </div>
+            ) : humanizedText ? (
+                <div>
+                    <div className="p-4 border rounded-md bg-muted/20 min-h-[250px] whitespace-pre-wrap">
+                        {humanizedText}
+                    </div>
+                    <ExportControls 
+                        title="Humanized Text"
+                        content={humanizedText}
+                        fileName="humanized_text"
+                    />
+                </div>
+            ) : (
+              <div className="text-center text-muted-foreground min-h-[300px] flex items-center justify-center border rounded-md">
+                <p>Generated text will appear here.</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

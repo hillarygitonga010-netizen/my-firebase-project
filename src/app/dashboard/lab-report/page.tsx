@@ -11,7 +11,8 @@ import { UploadCloud, FileImage, Loader2, Wand2, FileText, Type } from "lucide-r
 import Image from "next/image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { GenerateLabReportInput } from "@/ai/flows/generate-lab-report";
-import { PdfDisplay } from "@/components/pdf-display";
+import { ExportControls } from "@/components/export-controls";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type InputType = "text" | "image" | "pdf";
 
@@ -230,16 +231,34 @@ export default function LabReportGeneratorPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>2. Generated Report (PDF)</CardTitle>
-            <CardDescription>Your generated report is displayed below as a PDF.</CardDescription>
+            <CardTitle>2. Generated Report</CardTitle>
+            <CardDescription>Your generated report is displayed below.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <PdfDisplay 
-                title="Lab Report"
-                content={report}
-                isLoading={isLoading}
-                fileName="lab_report"
-            />
+          <CardContent className="min-h-[490px]">
+            {isLoading ? (
+              <div className="space-y-4 p-4 border rounded-md min-h-[490px] flex flex-col justify-center">
+                  <Skeleton className="h-8 w-3/4 mb-4" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <Skeleton className="h-4 w-full" />
+                  <p className="text-muted-foreground mt-4">Generating report...</p>
+              </div>
+            ) : report ? (
+              <div>
+                <div className="p-4 border rounded-md bg-muted/20 h-[600px] overflow-y-auto whitespace-pre-wrap">
+                    {report}
+                </div>
+                <ExportControls 
+                    title="Lab Report"
+                    content={report}
+                    fileName="lab_report"
+                />
+              </div>
+            ) : (
+              <div className="text-center text-muted-foreground min-h-[490px] flex items-center justify-center border rounded-md">
+                  <p>Generated report will appear here.</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

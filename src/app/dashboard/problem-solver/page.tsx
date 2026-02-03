@@ -7,11 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, BrainCircuit, FileText } from "lucide-react";
-import { PdfDisplay } from "@/components/pdf-display";
+import { ExportControls } from "@/components/export-controls";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ProblemSolverPage() {
   const [problem, setProblem] = useState<string>("");
-  const [pdfContent, setPdfContent] = useState<string>("");
+  const [solutionContent, setSolutionContent] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
 
@@ -26,11 +27,11 @@ export default function ProblemSolverPage() {
     }
 
     setIsLoading(true);
-    setPdfContent("");
+    setSolutionContent("");
 
     try {
       const response = await solveChemistryBiologyProblem({ problem });
-      setPdfContent(`**Step-by-step Solution:**\n${response.solution}\n\n**Explanation:**\n${response.explanation}`);
+      setSolutionContent(`**Step-by-step Solution:**\n${response.solution}\n\n**Explanation:**\n${response.explanation}`);
     } catch (error) {
       console.error("Error solving problem:", error);
       toast({
@@ -89,15 +90,32 @@ export default function ProblemSolverPage() {
                 <FileText className="text-primary" />
                 Generated Solution
               </CardTitle>
-              <CardDescription>Your solution and explanation are displayed below as a PDF.</CardDescription>
+              <CardDescription>Your solution and explanation are displayed below.</CardDescription>
             </CardHeader>
-            <CardContent>
-               <PdfDisplay 
-                    title="Problem Solver Solution"
-                    content={pdfContent}
-                    isLoading={isLoading}
-                    fileName="problem_solution"
-                />
+            <CardContent className="min-h-[490px]">
+              {isLoading ? (
+                <div className="space-y-4 p-4 border rounded-md min-h-[490px] flex flex-col justify-center">
+                    <Skeleton className="h-8 w-3/4 mb-4" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
+                    <p className="text-muted-foreground mt-4">Solving problem...</p>
+                </div>
+              ) : solutionContent ? (
+                <div>
+                  <div className="p-4 border rounded-md bg-muted/20 h-[450px] overflow-y-auto whitespace-pre-wrap">
+                      {solutionContent}
+                  </div>
+                  <ExportControls 
+                      title="Problem Solver Solution"
+                      content={solutionContent}
+                      fileName="problem_solution"
+                  />
+                </div>
+              ) : (
+                <div className="text-center text-muted-foreground min-h-[490px] flex items-center justify-center border rounded-md">
+                    <p>Generated solution will appear here.</p>
+                </div>
+              )}
             </CardContent>
         </Card>
       </div>
