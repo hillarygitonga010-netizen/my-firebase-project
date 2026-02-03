@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Search, Star } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const initialUsers = [
   {
@@ -63,17 +64,39 @@ const initialUsers = [
 export default function UserManagementPage() {
   const [users, setUsers] = useState(initialUsers);
   const [searchTerm, setSearchTerm] = useState("");
+  const { toast } = useToast();
 
   const handleTogglePremium = (userId: number) => {
-    setUsers(users.map(user => 
-      user.id === userId ? { ...user, premium: !user.premium } : user
+    const user = users.find((u) => u.id === userId);
+    if (!user) return;
+
+    const isGranting = !user.premium;
+
+    setUsers(users.map(u => 
+      u.id === userId ? { ...u, premium: isGranting } : u
     ));
+
+    toast({
+        title: "Premium Access Updated",
+        description: `${user.name} has been ${isGranting ? 'granted' : 'revoked from'} premium access.`,
+    });
   };
 
   const handleToggleBlock = (userId: number) => {
-    setUsers(users.map(user => 
-      user.id === userId ? { ...user, status: user.status === 'Active' ? 'Blocked' : 'Active' } : user
+    const user = users.find((u) => u.id === userId);
+    if (!user) return;
+    
+    const isBlocking = user.status === 'Active';
+
+    setUsers(users.map(u => 
+      u.id === userId ? { ...u, status: isBlocking ? 'Blocked' : 'Active' } : u
     ));
+
+    toast({
+        title: `User ${isBlocking ? 'Blocked' : 'Unblocked'}`,
+        description: `${user.name} has been successfully ${isBlocking ? 'blocked' : 'unblocked'}.`,
+        variant: isBlocking ? 'destructive' : 'default',
+      });
   };
   
   const filteredUsers = users.filter(user => 
