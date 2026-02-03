@@ -54,7 +54,7 @@ export function UserNav() {
         <DropdownMenuSeparator />
         <DropdownMenuItem className="flex justify-between">
             <span>Daily Trials</span>
-            <Badge variant="secondary">2 left</Badge>
+            <Badge variant="secondary">1 left</Badge>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

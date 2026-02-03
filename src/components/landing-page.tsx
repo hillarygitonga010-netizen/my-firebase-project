@@ -117,7 +117,7 @@ export function LandingPage() {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Two free trials per day. No credit card required.
+                  One free trial per day. No credit card required.
                 </p>
               </div>
             </div>
@@ -218,13 +218,13 @@ export function LandingPage() {
                 </CardHeader>
                 <CardContent className="grid gap-4">
                   <div className="text-4xl font-bold">
-                    Ksh 800<span className="text-lg font-normal text-muted-foreground">/month</span>
+                    Ksh 500<span className="text-lg font-normal text-muted-foreground">/month</span>
                   </div>
                   <ul className="grid gap-2 text-left text-muted-foreground">
                     <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Reports</li>
                     <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Problem Solving</li>
                     <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Exam Predictions</li>
-                    <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Image Generation</li>
+                    <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Text Humanizing</li>
                   </ul>
                   <Button size="lg" disabled>Coming Soon</Button>
                   <p className="text-xs text-muted-foreground">Payments will be processed via M-Pesa: 0116825164</p>
