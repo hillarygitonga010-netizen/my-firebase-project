@@ -4,14 +4,14 @@ import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import { generateLabReport } from "@/ai/flows/generate-lab-report";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { UploadCloud, FileImage, Loader2, Wand2, FileText, Type } from "lucide-react";
 import Image from "next/image";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { GenerateLabReportInput } from "@/ai/flows/generate-lab-report";
+import { PdfDisplay } from "@/components/pdf-display";
 
 type InputType = "text" | "image" | "pdf";
 
@@ -230,28 +230,16 @@ export default function LabReportGeneratorPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>2. Generated Report</CardTitle>
+            <CardTitle>2. Generated Report (PDF)</CardTitle>
+            <CardDescription>Your generated report is displayed below as a PDF.</CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-                <div className="space-y-4">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-1/2" />
-                    <div className="pt-4 space-y-2">
-                        <Skeleton className="h-4 w-1/4" />
-                        <Skeleton className="h-20 w-full" />
-                    </div>
-                </div>
-            ) : (
-              <Textarea
-                value={report}
-                readOnly
-                placeholder="Your generated lab report will appear here..."
-                className="min-h-[490px] text-base whitespace-pre-wrap"
-              />
-            )}
+            <PdfDisplay 
+                title="Lab Report"
+                content={report}
+                isLoading={isLoading}
+                fileName="lab_report"
+            />
           </CardContent>
         </Card>
       </div>

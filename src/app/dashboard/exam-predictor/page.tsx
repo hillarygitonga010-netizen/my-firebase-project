@@ -4,10 +4,10 @@ import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import { predictExamQuestions } from "@/ai/flows/predict-exam-questions-from-pdf";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { UploadCloud, FileText, Loader2, FileQuestion, Lightbulb } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { UploadCloud, FileText, Loader2, FileQuestion } from "lucide-react";
+import { PdfDisplay } from "@/components/pdf-display";
 
 export default function ExamPredictorPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -49,6 +49,7 @@ export default function ExamPredictorPage() {
         const base64File = reader.result as string;
         const result = await predictExamQuestions({ pdfDataUri: base64File });
         setQuestions(result.predictedQuestions);
+        setIsLoading(false);
       };
       reader.onerror = (error) => {
         console.error("FileReader error:", error);
@@ -67,8 +68,6 @@ export default function ExamPredictorPage() {
         variant: "destructive",
       });
       setIsLoading(false);
-    } finally {
-        setTimeout(() => setIsLoading(false), 500);
     }
   };
 
@@ -137,33 +136,16 @@ export default function ExamPredictorPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>2. Predicted Questions</CardTitle>
+            <CardTitle>2. Predicted Questions (PDF)</CardTitle>
+            <CardDescription>Predicted questions from your document are displayed below as a PDF.</CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-                <div className="space-y-4">
-                    <Skeleton className="h-6 w-full" />
-                    <Skeleton className="h-6 w-5/6" />
-                    <Skeleton className="h-6 w-full" />
-                    <Skeleton className="h-6 w-3/4" />
-                    <Skeleton className="h-6 w-full" />
-                </div>
-            ) : (
-              questions.length > 0 ? (
-                <ul className="space-y-3">
-                  {questions.map((q, index) => (
-                    <li key={index} className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
-                      <Lightbulb className="h-5 w-5 mt-1 text-primary shrink-0" />
-                      <span>{q}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="text-center text-muted-foreground min-h-[200px] flex items-center justify-center">
-                    <p>Predicted questions will appear here.</p>
-                </div>
-              )
-            )}
+            <PdfDisplay 
+                title="Predicted Exam Questions"
+                content={questions.map((q, i) => `${i+1}. ${q}`)}
+                isLoading={isLoading} 
+                fileName="predicted_questions"
+            />
           </CardContent>
         </Card>
       </div>

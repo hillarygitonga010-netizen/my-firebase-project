@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Wand2, ArrowRight } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PdfDisplay } from "@/components/pdf-display";
 
 export default function TextHumanizerPage() {
   const [inputText, setInputText] = useState<string>("");
@@ -70,26 +70,16 @@ export default function TextHumanizerPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Humanized Text</CardTitle>
-            <CardDescription>The rewritten, natural-sounding text will appear here.</CardDescription>
+            <CardTitle>Humanized Text (PDF)</CardTitle>
+            <CardDescription>The rewritten, natural-sounding text will appear here as a PDF.</CardDescription>
           </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="space-y-3 min-h-[300px]">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-3/4" />
-              </div>
-            ) : (
-              <Textarea
-                value={humanizedText}
-                readOnly
-                placeholder="Result will be shown here..."
-                className="min-h-[300px] text-base bg-muted/50"
-              />
-            )}
+          <CardContent className="min-h-[300px]">
+            <PdfDisplay 
+                title="Humanized Text"
+                content={humanizedText}
+                isLoading={isLoading}
+                fileName="humanized_text"
+            />
           </CardContent>
         </Card>
       </div>
