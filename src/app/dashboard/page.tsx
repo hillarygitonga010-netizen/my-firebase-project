@@ -1,3 +1,5 @@
+'use client';
+
 import Link from "next/link";
 import {
   FlaskConical,
@@ -6,6 +8,8 @@ import {
   FileQuestion,
   Users,
   ArrowRight,
+  Star,
+  Zap,
 } from "lucide-react";
 import {
   Card,
@@ -16,6 +20,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const features = [
   {
@@ -80,6 +93,50 @@ export default function DashboardPage() {
             </CardFooter>
           </Card>
         ))}
+
+        <Dialog>
+          <DialogTrigger asChild>
+            <Card className="flex flex-col cursor-pointer ring-2 ring-primary/50 hover:ring-primary transition-all shadow-lg shadow-primary/10">
+              <CardHeader>
+                <div className="flex items-center gap-4">
+                  <Star className="h-8 w-8 text-primary" />
+                  <CardTitle className="font-headline text-primary">Unlock Premium</CardTitle>
+                </div>
+                <CardDescription className="pt-2">Get unlimited access, priority support, and exclusive features.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-grow"></CardContent>
+              <CardFooter>
+                <Button className="w-full bg-gradient-to-r from-primary to-primary/80">
+                  Upgrade Now <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </CardFooter>
+            </Card>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 font-headline text-2xl">
+                <Star className="text-primary"/>
+                Premium Access
+              </DialogTitle>
+              <DialogDescription>
+                Unlock all features and get unlimited usage for only Ksh 500 per month.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+                <ul className="grid gap-3 text-left">
+                    <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />Unlimited Lab Reports</li>
+                    <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />Unlimited Problem Solving</li>
+                    <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />Unlimited Exam Predictions</li>
+                    <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />Unlimited Text Humanizing</li>
+                    <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />24/7 Priority Support</li>
+                </ul>
+            </div>
+            <DialogFooter className="sm:justify-start flex-col gap-2 pt-4">
+                <Button size="lg" className="w-full" disabled>Subscribe for Ksh 500/month (Coming Soon)</Button>
+                <p className="text-xs text-muted-foreground text-center">Payments will be processed via M-Pesa to 0116825164.</p>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
