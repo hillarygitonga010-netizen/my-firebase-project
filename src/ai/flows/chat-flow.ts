@@ -24,11 +24,11 @@ const ChatInputSchema = z.object({
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
-// The output is now just a string, which is more robust.
-const ChatOutputSchema = z.string();
+const ChatOutputSchema = z.object({
+  response: z.string(),
+});
 export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 
-// The wrapper returns a promise of a string
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   return chatFlow(input);
 }
@@ -74,18 +74,20 @@ When responding:
       },
     });
 
-    // Use response.text directly. This avoids JSON parsing errors.
     const responseText = response.text;
 
     if (!responseText) {
       if (response.finishReason && response.finishReason !== 'STOP') {
-        return `I am unable to provide a response. Reason: ${
+        const errorMessage = `I am unable to provide a response. Reason: ${
           response.finishMessage || response.finishReason
         }. Please try a different prompt.`;
+        return { response: errorMessage };
       }
-      return "I'm sorry, I couldn't generate a response. Please try rephrasing your message or try again later.";
+      const errorMessage =
+        "I'm sorry, I couldn't generate a response. Please try rephrasing your message or try again later.";
+      return { response: errorMessage };
     }
 
-    return responseText;
+    return { response: responseText };
   }
 );

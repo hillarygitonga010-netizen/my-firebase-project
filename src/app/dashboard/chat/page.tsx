@@ -47,11 +47,11 @@ export default function ChatPage() {
     setIsLoading(true);
 
     try {
-      const responseText = await chat({
+      const result = await chat({
         history: messages,
         message: messageContent,
       });
-      const modelMessage: Message = { role: 'model', content: responseText };
+      const modelMessage: Message = { role: 'model', content: result.response };
       setMessages((prev) => [...prev, modelMessage]);
     } catch (error: any) {
       console.error('Error calling chat flow:', error);

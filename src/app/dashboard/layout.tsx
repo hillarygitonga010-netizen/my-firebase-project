@@ -2,6 +2,7 @@ import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger } from "@/compon
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { UserNav } from "@/components/dashboard/user-nav";
 import { Toaster } from "@/components/ui/toaster";
+import ErrorBoundary from "@/components/error-boundary";
 
 export default function DashboardLayout({
   children,
@@ -21,7 +22,7 @@ export default function DashboardLayout({
             <UserNav />
           </header>
           <main className="flex-1 p-4 lg:p-6">
-            {children}
+            <ErrorBoundary>{children}</ErrorBoundary>
           </main>
         </SidebarInset>
       </div>
