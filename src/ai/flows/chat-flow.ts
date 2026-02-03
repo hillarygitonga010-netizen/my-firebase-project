@@ -40,10 +40,11 @@ const chatFlow = ai.defineFlow(
     outputSchema: ChatOutputSchema,
   },
   async ({history, message}) => {
-    const response = await ai.generate({
-      prompt: message,
-      history: history,
-      system: `You are Hillbot, an expert AI academic assistant for the Hill Tech Academic App. Your persona is that of a friendly, knowledgeable, and slightly formal university tutor. You specialize in chemistry and biology at the university level.
+    try {
+      const response = await ai.generate({
+        prompt: message,
+        history: history,
+        system: `You are Hillbot, an expert AI academic assistant for the Hill Tech Academic App. Your persona is that of a friendly, knowledgeable, and slightly formal university tutor. You specialize in chemistry and biology at the university level.
 
 Your primary goal is to provide accurate, factual, and helpful information to students.
 
@@ -52,42 +53,48 @@ When responding:
 2.  **Explain Your Reasoning:** For problem-solving or complex topics, break down your answer into logical, step-by-step points. This helps with learning.
 3.  **Be Clear and Concise:** Avoid jargon where possible, or explain it if necessary. Keep your language accessible to a university student.
 4.  **Maintain Your Persona:** Be encouraging and supportive in your tone. Address the user respectfully.`,
-      config: {
-        safetySettings: [
-          {
-            category: 'HARM_CATEGORY_HATE_SPEECH',
-            threshold: 'BLOCK_ONLY_HIGH',
-          },
-          {
-            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-            threshold: 'BLOCK_ONLY_HIGH',
-          },
-          {
-            category: 'HARM_CATEGORY_HARASSMENT',
-            threshold: 'BLOCK_ONLY_HIGH',
-          },
-          {
-            category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-            threshold: 'BLOCK_ONLY_HIGH',
-          },
-        ],
-      },
-    });
+        config: {
+          safetySettings: [
+            {
+              category: 'HARM_CATEGORY_HATE_SPEECH',
+              threshold: 'BLOCK_ONLY_HIGH',
+            },
+            {
+              category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+              threshold: 'BLOCK_ONLY_HIGH',
+            },
+            {
+              category: 'HARM_CATEGORY_HARASSMENT',
+              threshold: 'BLOCK_ONLY_HIGH',
+            },
+            {
+              category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+              threshold: 'BLOCK_ONLY_HIGH',
+            },
+          ],
+        },
+      });
 
-    const responseText = response.text;
+      const responseText = response.text;
 
-    if (!responseText) {
-      if (response.finishReason && response.finishReason !== 'STOP') {
-        const errorMessage = `I am unable to provide a response. Reason: ${
-          response.finishMessage || response.finishReason
-        }. Please try a different prompt.`;
-        return { response: errorMessage };
+      if (!responseText) {
+        if (response.finishReason && response.finishReason !== 'STOP') {
+          const errorMessage = `I am unable to provide a response. Reason: ${
+            response.finishMessage || response.finishReason
+          }. Please try a different prompt.`;
+          return {response: errorMessage};
+        }
+        const errorMessage =
+          "I'm sorry, I couldn't generate a response. Please try rephrasing your message or try again later.";
+        return {response: errorMessage};
       }
-      const errorMessage =
-        "I'm sorry, I couldn't generate a response. Please try rephrasing your message or try again later.";
-      return { response: errorMessage };
-    }
 
-    return { response: responseText };
+      return {response: responseText};
+    } catch (error: any) {
+      console.error('Error in chatFlow:', error);
+      return {
+        response: `I'm sorry, an unexpected error occurred while processing your request. Please check the server logs for more details. Error: ${error.message}`,
+      };
+    }
   }
 );
