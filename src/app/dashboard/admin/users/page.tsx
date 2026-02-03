@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { collection, doc, updateDoc } from "firebase/firestore";
+import { useCollection, useFirestore } from "@/firebase";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,89 +21,103 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Search, Star } from "lucide-react";
+import { Search, Star, Loader2, UserX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const initialUsers = [
-  {
-    id: 1,
-    name: "Hillary Gitonga",
-    email: "admin@hilltech.ac",
-    status: "Active",
-    role: "Admin",
-    joined: "2023-10-01",
-    premium: true,
-  },
-  {
-    id: 2,
-    name: "John Comrade",
-    email: "john.c@university.ac.ke",
-    status: "Active",
-    role: "User",
-    joined: "2023-10-05",
-    premium: true,
-  },
-  {
-    id: 3,
-    name: "Jane Scholar",
-    email: "jane.s@university.ac.ke",
-    status: "Active",
-    role: "User",
-    joined: "2023-10-12",
-    premium: false,
-  },
-  {
-    id: 4,
-    name: "Peter Student",
-    email: "peter.s@university.ac.ke",
-    status: "Blocked",
-    role: "User",
-    joined: "2023-11-02",
-    premium: false,
-  },
-];
+type AppUser = {
+  id: string;
+  name: string;
+  email: string;
+  status?: "Active" | "Blocked";
+  role?: "Admin" | "User";
+  joined?: any; // Firestore Timestamp or string
+  premium?: boolean;
+};
 
 export default function UserManagementPage() {
-  const [users, setUsers] = useState(initialUsers);
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
+  const firestore = useFirestore();
 
-  const handleTogglePremium = (userId: number) => {
-    const user = users.find((u) => u.id === userId);
+  const usersCollection = collection(firestore, 'users');
+  const { data: users, loading } = useCollection(usersCollection);
+
+  const handleTogglePremium = async (userId: string, currentPremium: boolean) => {
+    const user = users?.find((u) => u.id === userId) as AppUser | undefined;
     if (!user) return;
 
-    const isGranting = !user.premium;
+    const isGranting = !currentPremium;
+    const userDocRef = doc(firestore, 'users', userId);
 
-    setUsers(users.map(u => 
-      u.id === userId ? { ...u, premium: isGranting } : u
-    ));
-
-    toast({
-        title: "Premium Access Updated",
-        description: `${user.name} has been ${isGranting ? 'granted' : 'revoked from'} premium access.`,
-    });
+    try {
+        await updateDoc(userDocRef, { premium: isGranting });
+        toast({
+            title: "Premium Access Updated",
+            description: `${user.name} has been ${isGranting ? 'granted' : 'revoked from'} premium access.`,
+        });
+    } catch (e: any) {
+        toast({
+            variant: "destructive",
+            title: "Update Failed",
+            description: e.message || "Could not update premium status.",
+        });
+    }
   };
 
-  const handleToggleBlock = (userId: number) => {
-    const user = users.find((u) => u.id === userId);
+  const handleToggleBlock = async (userId: string, currentStatus: string) => {
+    const user = users?.find((u) => u.id === userId) as AppUser | undefined;
     if (!user) return;
     
-    const isBlocking = user.status === 'Active';
+    const isBlocking = currentStatus === 'Active';
+    const newStatus = isBlocking ? 'Blocked' : 'Active';
+    const userDocRef = doc(firestore, 'users', userId);
 
-    setUsers(users.map(u => 
-      u.id === userId ? { ...u, status: isBlocking ? 'Blocked' : 'Active' } : u
-    ));
-
-    toast({
-        title: `User ${isBlocking ? 'Blocked' : 'Unblocked'}`,
-        description: `${user.name} has been successfully ${isBlocking ? 'blocked' : 'unblocked'}.`,
-        variant: isBlocking ? 'destructive' : 'default',
-      });
+    try {
+        await updateDoc(userDocRef, { status: newStatus });
+        toast({
+            title: `User ${isBlocking ? 'Blocked' : 'Unblocked'}`,
+            description: `${user.name} has been successfully ${isBlocking ? 'blocked' : 'unblocked'}.`,
+            variant: isBlocking ? 'destructive' : 'default',
+          });
+    } catch (e: any) {
+        toast({
+            variant: "destructive",
+            title: "Update Failed",
+            description: e.message || "Could not update user status.",
+        });
+    }
   };
   
-  const filteredUsers = users.filter(user => 
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    user.email.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredUsers = users?.filter(user => 
+    user.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    user.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  ) as AppUser[] | undefined;
+  
+  const renderLoadingState = () => (
+    [...Array(4)].map((_, i) => (
+        <TableRow key={i}>
+            <TableCell>
+                <Skeleton className="h-5 w-24 mb-2" />
+                <Skeleton className="h-4 w-32" />
+            </TableCell>
+            <TableCell className="hidden sm:table-cell">
+                <Skeleton className="h-6 w-16" />
+            </TableCell>
+            <TableCell className="hidden md:table-cell">
+                <Skeleton className="h-5 w-20" />
+            </TableCell>
+            <TableCell>
+                <Skeleton className="h-6 w-24" />
+            </TableCell>
+            <TableCell className="text-right">
+                <div className="flex items-center justify-end gap-2">
+                    <Skeleton className="h-8 w-20" />
+                    <Skeleton className="h-8 w-20" />
+                </div>
+            </TableCell>
+        </TableRow>
+    ))
   );
 
   return (
@@ -141,46 +157,60 @@ export default function UserManagementPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredUsers.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="font-medium">{user.name}</div>
-                    <div className="text-sm text-muted-foreground">{user.email}</div>
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    <Badge variant={user.status === "Active" ? "secondary" : "destructive"}>
-                      {user.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">{user.joined}</TableCell>
-                  <TableCell>
-                     <Badge variant={user.premium ? "default" : "outline"}>
-                        <Star className="mr-1 h-3 w-3" />
-                        {user.premium ? 'Premium' : 'Standard'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                       <Button 
-                         variant={user.premium ? "outline" : "default"} 
-                         size="sm" 
-                         onClick={() => handleTogglePremium(user.id)}
-                         disabled={user.role === 'Admin'}
-                       >
-                         {user.premium ? 'Revoke' : 'Grant'}
-                       </Button>
-                       <Button 
-                         variant="destructive" 
-                         size="sm" 
-                         onClick={() => handleToggleBlock(user.id)}
-                         disabled={user.role === 'Admin'}
-                       >
-                         {user.status === 'Active' ? 'Block' : 'Unblock'}
-                       </Button>
-                    </div>
-                  </TableCell>
+              {loading && renderLoadingState()}
+              {!loading && filteredUsers && filteredUsers.length > 0 && filteredUsers.map((user) => {
+                const joinedDate = user.joined?.toDate ? user.joined.toDate().toLocaleDateString() : (user.joined || 'N/A');
+                const status = user.status ?? 'Active';
+                const isPremium = user.premium ?? false;
+
+                return (
+                  <TableRow key={user.id}>
+                    <TableCell>
+                      <div className="font-medium">{user.name}</div>
+                      <div className="text-sm text-muted-foreground">{user.email}</div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <Badge variant={status === "Active" ? "secondary" : "destructive"}>
+                        {status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">{joinedDate}</TableCell>
+                    <TableCell>
+                       <Badge variant={isPremium ? "default" : "outline"}>
+                          <Star className="mr-1 h-3 w-3" />
+                          {isPremium ? 'Premium' : 'Standard'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                         <Button 
+                           variant={isPremium ? "outline" : "default"} 
+                           size="sm" 
+                           onClick={() => handleTogglePremium(user.id, isPremium)}
+                         >
+                           {isPremium ? 'Revoke' : 'Grant'}
+                         </Button>
+                         <Button 
+                           variant="destructive" 
+                           size="sm" 
+                           onClick={() => handleToggleBlock(user.id, status)}
+                         >
+                           {status === 'Active' ? 'Block' : 'Unblock'}
+                         </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+              {!loading && (!filteredUsers || filteredUsers.length === 0) && (
+                <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                        <UserX className="mx-auto h-8 w-8 text-muted-foreground" />
+                        <p className="mt-2 text-muted-foreground">No users found.</p>
+                        <p className="text-sm text-muted-foreground">As users sign up, they will appear here.</p>
+                    </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </CardContent>
