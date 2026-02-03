@@ -43,6 +43,9 @@ const chatFlow = ai.defineFlow(
     const response = await ai.generate({
       prompt: message,
       history: history,
+      output: {
+        schema: ChatOutputSchema,
+      },
       system: `You are Hillbot, an expert AI academic assistant for the Hill Tech Academic App. Your persona is that of a friendly, knowledgeable, and slightly formal university tutor. You specialize in chemistry and biology at the university level.
 
 Your primary goal is to provide accurate, factual, and helpful information to students.
@@ -76,9 +79,9 @@ Your responses should be formatted using Markdown for readability (e.g., use lis
       },
     });
 
-    const responseText = response.text;
+    const output = response.output;
 
-    if (!responseText) {
+    if (!output) {
       if (response.finishReason && response.finishReason !== 'STOP') {
         return {
           response: `I am unable to provide a response. Reason: ${
@@ -92,6 +95,6 @@ Your responses should be formatted using Markdown for readability (e.g., use lis
       };
     }
 
-    return {response: responseText};
+    return output;
   }
 );
