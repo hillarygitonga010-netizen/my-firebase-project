@@ -10,7 +10,6 @@ import {
   ImageIcon,
   LayoutDashboard,
   Users,
-  MessageCircle,
 } from "lucide-react";
 import {
   SidebarHeader,
@@ -25,7 +24,6 @@ import { Logo } from "@/components/logo";
 
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/chat", label: "AI Chat", icon: MessageCircle },
   { href: "/dashboard/lab-report", label: "Lab Report Generator", icon: FlaskConical },
   { href: "/dashboard/problem-solver", label: "Problem Solver", icon: BrainCircuit },
   { href: "/dashboard/text-humanizer", label: "Text Humanizer", icon: BookText },
