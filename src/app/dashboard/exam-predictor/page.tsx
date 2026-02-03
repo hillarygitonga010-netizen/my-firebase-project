@@ -6,13 +6,15 @@ import { predictExamQuestions } from "@/ai/flows/predict-exam-questions-from-pdf
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { UploadCloud, FileText, Loader2, FileQuestion } from "lucide-react";
+import { UploadCloud, FileText, Loader2, FileQuestion, History } from "lucide-react";
 import { ExportControls } from "@/components/export-controls";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ExamPredictorPage() {
   const [file, setFile] = useState<File | null>(null);
-  const [questions, setQuestions] = useState<string[]>([]);
+  const [currentQuestions, setCurrentQuestions] = useState<string[]>([]);
+  const [previousQuestions, setPreviousQuestions] = useState<string[] | null>(null);
+  const [showingPrevious, setShowingPrevious] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
 
@@ -20,7 +22,9 @@ export default function ExamPredictorPage() {
     if (acceptedFiles.length > 0) {
       const selectedFile = acceptedFiles[0];
       setFile(selectedFile);
-      setQuestions([]);
+      setCurrentQuestions([]);
+      setPreviousQuestions(null);
+      setShowingPrevious(false);
     }
   }, []);
 
@@ -41,16 +45,30 @@ export default function ExamPredictorPage() {
     }
 
     setIsLoading(true);
-    setQuestions([]);
+    if(currentQuestions.length > 0) {
+      setPreviousQuestions(currentQuestions);
+    }
+    setShowingPrevious(false);
+    setCurrentQuestions([]);
 
     try {
       const reader = new FileReader();
       reader.readAsDataURL(file);
       reader.onload = async () => {
-        const base64File = reader.result as string;
-        const result = await predictExamQuestions({ pdfDataUri: base64File });
-        setQuestions(result.predictedQuestions);
-        setIsLoading(false);
+        try {
+            const base64File = reader.result as string;
+            const result = await predictExamQuestions({ pdfDataUri: base64File });
+            setCurrentQuestions(result.predictedQuestions);
+        } catch (error) {
+            console.error("Error predicting questions:", error);
+            toast({
+                title: "Prediction Failed",
+                description: "An error occurred while predicting exam questions.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsLoading(false);
+        }
       };
       reader.onerror = (error) => {
         console.error("FileReader error:", error);
@@ -71,6 +89,14 @@ export default function ExamPredictorPage() {
       setIsLoading(false);
     }
   };
+  
+  const toggleHistoryView = () => {
+      if(previousQuestions) {
+          setShowingPrevious(prev => !prev);
+      }
+  }
+
+  const displayedQuestions = showingPrevious ? previousQuestions : currentQuestions;
 
   return (
     <div className="container mx-auto p-4 space-y-6">
@@ -137,8 +163,18 @@ export default function ExamPredictorPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>2. Predicted Questions</CardTitle>
-            <CardDescription>Predicted questions from your document are displayed below.</CardDescription>
+            <div className="flex justify-between items-start">
+                <div className="space-y-1.5">
+                    <CardTitle>2. Predicted Questions</CardTitle>
+                    <CardDescription>Predicted questions from your document are displayed below.</CardDescription>
+                </div>
+                {previousQuestions && (
+                    <Button variant="outline" size="sm" onClick={toggleHistoryView}>
+                        <History className="mr-2 h-4 w-4" />
+                        {showingPrevious ? 'Show Current' : 'Show Previous'}
+                    </Button>
+                )}
+            </div>
           </CardHeader>
           <CardContent className="min-h-[490px]">
             {isLoading ? (
@@ -148,16 +184,16 @@ export default function ExamPredictorPage() {
                   <Skeleton className="h-4 w-5/6" />
                   <p className="text-muted-foreground mt-4">Predicting questions...</p>
               </div>
-            ) : questions.length > 0 ? (
+            ) : displayedQuestions && displayedQuestions.length > 0 ? (
               <div>
                 <div className="p-4 border rounded-md bg-muted/20 min-h-[350px] whitespace-pre-wrap font-mono text-sm">
                   <ol className="list-decimal list-inside space-y-2">
-                    {questions.map((q, i) => <li key={i}>{q}</li>)}
+                    {displayedQuestions.map((q, i) => <li key={i}>{q}</li>)}
                   </ol>
                 </div>
                 <ExportControls 
                     title="Predicted Exam Questions"
-                    content={questions.map((q, i) => `${i+1}. ${q}`).join('\n')}
+                    content={displayedQuestions.map((q, i) => `${i+1}. ${q}`).join('\n')}
                     fileName="predicted_questions"
                 />
               </div>

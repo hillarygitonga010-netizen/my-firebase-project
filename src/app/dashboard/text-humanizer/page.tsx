@@ -6,14 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ArrowDown } from "lucide-react";
+import { Loader2, ArrowDown, History } from "lucide-react";
 import { ExportControls } from "@/components/export-controls";
 import { Skeleton } from "@/components/ui/skeleton";
 
 
 export default function TextHumanizerPage() {
   const [inputText, setInputText] = useState<string>("");
-  const [humanizedText, setHumanizedText] = useState<string>("");
+  const [currentHumanizedText, setCurrentHumanizedText] = useState<string>("");
+  const [previousHumanizedText, setPreviousHumanizedText] = useState<string|null>(null);
+  const [showingPrevious, setShowingPrevious] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
 
@@ -28,11 +30,15 @@ export default function TextHumanizerPage() {
     }
 
     setIsLoading(true);
-    setHumanizedText("");
+    if (currentHumanizedText) {
+      setPreviousHumanizedText(currentHumanizedText);
+    }
+    setShowingPrevious(false);
+    setCurrentHumanizedText("");
 
     try {
       const response = await humanizeText(inputText);
-      setHumanizedText(response.humanizedText);
+      setCurrentHumanizedText(response.humanizedText);
     } catch (error) {
       console.error("Error humanizing text:", error);
       toast({
@@ -44,6 +50,14 @@ export default function TextHumanizerPage() {
       setIsLoading(false);
     }
   };
+
+  const toggleHistoryView = () => {
+    if (previousHumanizedText) {
+        setShowingPrevious(prev => !prev);
+    }
+  }
+
+  const displayedText = showingPrevious ? previousHumanizedText : currentHumanizedText;
 
   return (
     <div className="container mx-auto p-4 space-y-6">
@@ -87,8 +101,18 @@ export default function TextHumanizerPage() {
 
         <Card className="w-full max-w-4xl">
           <CardHeader>
-            <CardTitle>Humanized Text</CardTitle>
-            <CardDescription>The rewritten, natural-sounding text will appear here.</CardDescription>
+              <div className="flex justify-between items-start">
+                  <div className="space-y-1.5">
+                      <CardTitle>Humanized Text</CardTitle>
+                      <CardDescription>The rewritten, natural-sounding text will appear here.</CardDescription>
+                  </div>
+                  {previousHumanizedText && (
+                      <Button variant="outline" size="sm" onClick={toggleHistoryView}>
+                          <History className="mr-2 h-4 w-4" />
+                          {showingPrevious ? 'Show Current' : 'Show Previous'}
+                      </Button>
+                  )}
+              </div>
           </CardHeader>
           <CardContent className="min-h-[300px]">
             {isLoading ? (
@@ -98,14 +122,14 @@ export default function TextHumanizerPage() {
                    <Skeleton className="h-4 w-full" />
                   <p className="text-muted-foreground mt-4">Humanizing text...</p>
               </div>
-            ) : humanizedText ? (
+            ) : displayedText ? (
                 <div>
                     <div className="p-4 border rounded-md bg-muted/20 min-h-[250px] whitespace-pre-wrap">
-                        {humanizedText}
+                        {displayedText}
                     </div>
                     <ExportControls 
                         title="Humanized Text"
-                        content={humanizedText}
+                        content={displayedText}
                         fileName="humanized_text"
                     />
                 </div>

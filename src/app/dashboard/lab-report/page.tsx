@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { UploadCloud, FileImage, Loader2, Wand2, FileText, Type } from "lucide-react";
+import { UploadCloud, FileImage, Loader2, Wand2, FileText, Type, History } from "lucide-react";
 import Image from "next/image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { GenerateLabReportInput } from "@/ai/flows/generate-lab-report";
@@ -21,7 +21,9 @@ export default function LabReportGeneratorPage() {
   const [textInput, setTextInput] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [report, setReport] = useState<string>("");
+  const [currentReport, setCurrentReport] = useState<string>("");
+  const [previousReport, setPreviousReport] = useState<string | null>(null);
+  const [showingPrevious, setShowingPrevious] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
 
@@ -29,7 +31,9 @@ export default function LabReportGeneratorPage() {
     setFile(null);
     setPreview(null);
     setTextInput("");
-    setReport("");
+    setCurrentReport("");
+    setPreviousReport(null);
+    setShowingPrevious(false);
   };
   
   const onTabChange = (value: string) => {
@@ -41,7 +45,9 @@ export default function LabReportGeneratorPage() {
     if (acceptedFiles.length > 0) {
       const selectedFile = acceptedFiles[0];
       setFile(selectedFile);
-      setReport("");
+      setCurrentReport("");
+      setPreviousReport(null);
+      setShowingPrevious(false);
       if (selectedFile.type.startsWith("image/")) {
         const previewUrl = URL.createObjectURL(selectedFile);
         setPreview(previewUrl);
@@ -77,12 +83,16 @@ export default function LabReportGeneratorPage() {
     }
 
     setIsLoading(true);
-    setReport("");
+    if(currentReport) {
+        setPreviousReport(currentReport);
+    }
+    setShowingPrevious(false);
+    setCurrentReport("");
 
     try {
       if (inputType === "text") {
         const result = await generateLabReport({ text: textInput });
-        setReport(result.labReport);
+        setCurrentReport(result.labReport);
         setIsLoading(false);
       } else if (file) {
         const reader = new FileReader();
@@ -97,7 +107,7 @@ export default function LabReportGeneratorPage() {
               input.pdfDataUri = base64File;
             }
             const result = await generateLabReport(input);
-            setReport(result.labReport);
+            setCurrentReport(result.labReport);
           } catch(e) {
             console.error("Error generating report:", e);
             toast({ title: "Generation Failed", description: "An error occurred while generating the lab report.", variant: "destructive" });
@@ -117,6 +127,14 @@ export default function LabReportGeneratorPage() {
       setIsLoading(false);
     }
   };
+
+  const toggleHistoryView = () => {
+      if (previousReport) {
+          setShowingPrevious(prev => !prev);
+      }
+  }
+
+  const displayedReport = showingPrevious ? previousReport : currentReport;
 
   const isButtonDisabled = isLoading || (inputType === 'text' && !textInput.trim()) || (inputType !== 'text' && !file);
 
@@ -231,8 +249,18 @@ export default function LabReportGeneratorPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>2. Generated Report</CardTitle>
-            <CardDescription>Your generated report is displayed below.</CardDescription>
+            <div className="flex justify-between items-start">
+                <div className="space-y-1.5">
+                    <CardTitle>2. Generated Report</CardTitle>
+                    <CardDescription>Your generated report is displayed below.</CardDescription>
+                </div>
+                {previousReport && (
+                    <Button variant="outline" size="sm" onClick={toggleHistoryView}>
+                        <History className="mr-2 h-4 w-4" />
+                        {showingPrevious ? 'Show Current' : 'Show Previous'}
+                    </Button>
+                )}
+            </div>
           </CardHeader>
           <CardContent className="min-h-[490px]">
             {isLoading ? (
@@ -243,14 +271,14 @@ export default function LabReportGeneratorPage() {
                   <Skeleton className="h-4 w-full" />
                   <p className="text-muted-foreground mt-4">Generating report...</p>
               </div>
-            ) : report ? (
+            ) : displayedReport ? (
               <div>
                 <div className="p-4 border rounded-md bg-muted/20 h-[600px] overflow-y-auto whitespace-pre-wrap">
-                    {report}
+                    {displayedReport}
                 </div>
                 <ExportControls 
                     title="Lab Report"
-                    content={report}
+                    content={displayedReport}
                     fileName="lab_report"
                 />
               </div>
