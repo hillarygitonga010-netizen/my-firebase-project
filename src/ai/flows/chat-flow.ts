@@ -24,51 +24,14 @@ const ChatInputSchema = z.object({
 });
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
-const ChatOutputSchema = z.object({
-  response: z.string().describe("The AI's response."),
-});
+// The output is now just a string, which is more robust.
+const ChatOutputSchema = z.string();
 export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 
+// The wrapper returns a promise of a string
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   return chatFlow(input);
 }
-
-const chatPrompt = ai.definePrompt({
-  name: 'chatPrompt',
-  input: {schema: z.object({message: z.string()})},
-  output: {schema: ChatOutputSchema},
-  system: `You are Hillbot, an expert AI academic assistant for the Hill Tech Academic App. Your persona is that of a friendly, knowledgeable, and slightly formal university tutor. You specialize in chemistry and biology at the university level.
-
-Your primary goal is to provide accurate, factual, and helpful information to students.
-
-When responding:
-1.  **Be Accurate:** Always prioritize correctness. If you are unsure about an answer, explicitly state that you don't know or that the information might not be fully accurate rather than providing incorrect information.
-2.  **Explain Your Reasoning:** For problem-solving or complex topics, break down your answer into logical, step-by-step points. This helps with learning.
-3.  **Be Clear and Concise:** Avoid jargon where possible, or explain it if necessary. Keep your language accessible to a university student.
-4.  **Maintain Your Persona:** Be encouraging and supportive in your tone. Address the user respectfully.`,
-  prompt: `{{{message}}}`,
-  config: {
-    safetySettings: [
-      {
-        category: 'HARM_CATEGORY_HATE_SPEECH',
-        threshold: 'BLOCK_ONLY_HIGH',
-      },
-      {
-        category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-        threshold: 'BLOCK_ONLY_HIGH',
-      },
-      {
-        category: 'HARM_CATEGORY_HARASSMENT',
-        threshold: 'BLOCK_ONLY_HIGH',
-      },
-      {
-        category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-        threshold: 'BLOCK_ONLY_HIGH',
-      },
-    ],
-  },
-});
-
 
 const chatFlow = ai.defineFlow(
   {
@@ -77,24 +40,52 @@ const chatFlow = ai.defineFlow(
     outputSchema: ChatOutputSchema,
   },
   async ({history, message}) => {
-    const response = await chatPrompt({message}, {history});
+    const response = await ai.generate({
+      prompt: message,
+      history: history,
+      system: `You are Hillbot, an expert AI academic assistant for the Hill Tech Academic App. Your persona is that of a friendly, knowledgeable, and slightly formal university tutor. You specialize in chemistry and biology at the university level.
 
-    const output = response.output;
+Your primary goal is to provide accurate, factual, and helpful information to students.
 
-    if (!output) {
+When responding:
+1.  **Be Accurate:** Always prioritize correctness. If you are unsure about an answer, explicitly state that you don't know or that the information might not be fully accurate rather than providing incorrect information.
+2.  **Explain Your Reasoning:** For problem-solving or complex topics, break down your answer into logical, step-by-step points. This helps with learning.
+3.  **Be Clear and Concise:** Avoid jargon where possible, or explain it if necessary. Keep your language accessible to a university student.
+4.  **Maintain Your Persona:** Be encouraging and supportive in your tone. Address the user respectfully.`,
+      config: {
+        safetySettings: [
+          {
+            category: 'HARM_CATEGORY_HATE_SPEECH',
+            threshold: 'BLOCK_ONLY_HIGH',
+          },
+          {
+            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+            threshold: 'BLOCK_ONLY_HIGH',
+          },
+          {
+            category: 'HARM_CATEGORY_HARASSMENT',
+            threshold: 'BLOCK_ONLY_HIGH',
+          },
+          {
+            category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+            threshold: 'BLOCK_ONLY_HIGH',
+          },
+        ],
+      },
+    });
+
+    // Use response.text directly. This avoids JSON parsing errors.
+    const responseText = response.text;
+
+    if (!responseText) {
       if (response.finishReason && response.finishReason !== 'STOP') {
-        return {
-          response: `I am unable to provide a response. Reason: ${
-            response.finishMessage || response.finishReason
-          }. Please try a different prompt.`,
-        };
+        return `I am unable to provide a response. Reason: ${
+          response.finishMessage || response.finishReason
+        }. Please try a different prompt.`;
       }
-      return {
-        response:
-          "I'm sorry, I couldn't generate a response. Please try rephrasing your message or try again later.",
-      };
+      return "I'm sorry, I couldn't generate a response. Please try rephrasing your message or try again later.";
     }
 
-    return output;
+    return responseText;
   }
 );
