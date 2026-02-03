@@ -7,7 +7,6 @@ import {
   BrainCircuit,
   BookText,
   FileQuestion,
-  ImageIcon,
   LayoutDashboard,
   Users,
 } from "lucide-react";
@@ -28,7 +27,6 @@ const links = [
   { href: "/dashboard/problem-solver", label: "Problem Solver", icon: BrainCircuit },
   { href: "/dashboard/text-humanizer", label: "Text Humanizer", icon: BookText },
   { href: "/dashboard/exam-predictor", label: "Exam Predictor", icon: FileQuestion },
-  { href: "/dashboard/image-generator", label: "Image Generator", icon: ImageIcon },
 ];
 
 const adminLinks = [

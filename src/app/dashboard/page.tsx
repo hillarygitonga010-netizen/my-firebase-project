@@ -4,7 +4,6 @@ import {
   BrainCircuit,
   BookText,
   FileQuestion,
-  ImageIcon,
   Users,
   ArrowRight,
 } from "lucide-react";
@@ -42,12 +41,6 @@ const features = [
     description: "Upload lecture notes (PDF) to predict potential exam questions.",
     href: "/dashboard/exam-predictor",
     icon: FileQuestion,
-  },
-  {
-    title: "Image Generator",
-    description: "Create ethical images for your reports and presentations.",
-    href: "/dashboard/image-generator",
-    icon: ImageIcon,
   },
   {
     title: "User Management",
