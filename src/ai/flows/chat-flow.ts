@@ -54,9 +54,6 @@ When responding:
 4.  **Maintain Your Persona:** Be encouraging and supportive in your tone. Address the user respectfully.
 
 Your responses should be formatted using Markdown for readability (e.g., use lists, bold text for key terms).`,
-      output: {
-        schema: ChatOutputSchema,
-      },
       config: {
         safetySettings: [
           {
@@ -79,9 +76,9 @@ Your responses should be formatted using Markdown for readability (e.g., use lis
       },
     });
 
-    const structuredOutput = response.output;
+    const responseText = response.text;
 
-    if (!structuredOutput?.response) {
+    if (!responseText) {
       if (response.finishReason && response.finishReason !== 'STOP') {
         return {
           response: `I am unable to provide a response. Reason: ${
@@ -95,6 +92,6 @@ Your responses should be formatted using Markdown for readability (e.g., use lis
       };
     }
 
-    return structuredOutput;
+    return {response: responseText};
   }
 );
