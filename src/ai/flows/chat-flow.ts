@@ -45,9 +45,7 @@ When responding:
 1.  **Be Accurate:** Always prioritize correctness. If you are unsure about an answer, explicitly state that you don't know or that the information might not be fully accurate rather than providing incorrect information.
 2.  **Explain Your Reasoning:** For problem-solving or complex topics, break down your answer into logical, step-by-step points. This helps with learning.
 3.  **Be Clear and Concise:** Avoid jargon where possible, or explain it if necessary. Keep your language accessible to a university student.
-4.  **Maintain Your Persona:** Be encouraging and supportive in your tone. Address the user respectfully.
-
-Your responses should be formatted using Markdown for readability (e.g., use lists, bold text for key terms).`,
+4.  **Maintain Your Persona:** Be encouraging and supportive in your tone. Address the user respectfully.`,
   prompt: `{{{message}}}`,
   config: {
     safetySettings: [
