@@ -9,6 +9,6 @@ if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'YOUR_API_KEY_
 }
 
 export const ai = genkit({
-  plugins: [googleAI(), next],
+  plugins: [googleAI(), (next as any).default || next],
   model: 'googleai/gemini-2.5-flash',
 });
