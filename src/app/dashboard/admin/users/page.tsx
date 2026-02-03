@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,46 +19,74 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { Search, Star } from "lucide-react";
 
-const mockUsers = [
+const initialUsers = [
   {
+    id: 1,
     name: "Hillary Gitonga",
     email: "admin@hilltech.ac",
     status: "Active",
     role: "Admin",
     joined: "2023-10-01",
+    premium: true,
   },
   {
+    id: 2,
     name: "John Comrade",
     email: "john.c@university.ac.ke",
     status: "Active",
     role: "User",
     joined: "2023-10-05",
+    premium: true,
   },
   {
+    id: 3,
     name: "Jane Scholar",
     email: "jane.s@university.ac.ke",
     status: "Active",
     role: "User",
     joined: "2023-10-12",
+    premium: false,
   },
   {
+    id: 4,
     name: "Peter Student",
     email: "peter.s@university.ac.ke",
     status: "Blocked",
     role: "User",
     joined: "2023-11-02",
+    premium: false,
   },
 ];
 
 export default function UserManagementPage() {
+  const [users, setUsers] = useState(initialUsers);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const handleTogglePremium = (userId: number) => {
+    setUsers(users.map(user => 
+      user.id === userId ? { ...user, premium: !user.premium } : user
+    ));
+  };
+
+  const handleToggleBlock = (userId: number) => {
+    setUsers(users.map(user => 
+      user.id === userId ? { ...user, status: user.status === 'Active' ? 'Blocked' : 'Active' } : user
+    ));
+  };
+  
+  const filteredUsers = users.filter(user => 
+    user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    user.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div className="container mx-auto p-4 space-y-6">
       <div className="text-center">
         <h1 className="text-3xl font-headline font-bold">User Management</h1>
         <p className="text-muted-foreground">
-          View, manage, and restrict access for users of the app.
+          View, manage, and grant premium access to application users.
         </p>
       </div>
 
@@ -63,43 +94,67 @@ export default function UserManagementPage() {
         <CardHeader>
           <CardTitle>All Users</CardTitle>
           <CardDescription>
-            A list of all users in your application.
+            A list of all users in your application. Grant or revoke premium status manually.
           </CardDescription>
           <div className="relative pt-2">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search users by name or email..." className="pl-8" />
+            <Input 
+              placeholder="Search users by name or email..." 
+              className="pl-8" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Joined</TableHead>
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
+                <TableHead>User</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
+                <TableHead className="hidden md:table-cell">Joined</TableHead>
+                <TableHead>Premium</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockUsers.map((user) => (
-                <TableRow key={user.email}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
+              {filteredUsers.map((user) => (
+                <TableRow key={user.id}>
                   <TableCell>
-                    <Badge variant={user.status === "Active" ? "default" : "destructive"} className="bg-opacity-20 text-opacity-100 border-opacity-30">
+                    <div className="font-medium">{user.name}</div>
+                    <div className="text-sm text-muted-foreground">{user.email}</div>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <Badge variant={user.status === "Active" ? "secondary" : "destructive"}>
                       {user.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>{user.role}</TableCell>
-                  <TableCell>{user.joined}</TableCell>
+                  <TableCell className="hidden md:table-cell">{user.joined}</TableCell>
+                  <TableCell>
+                     <Badge variant={user.premium ? "default" : "outline"}>
+                        <Star className="mr-1 h-3 w-3" />
+                        {user.premium ? 'Premium' : 'Standard'}
+                    </Badge>
+                  </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="destructive" size="sm" disabled={user.role === 'Admin'}>
-                      {user.status === 'Active' ? 'Block' : 'Unblock'}
-                    </Button>
+                    <div className="flex items-center justify-end gap-2">
+                       <Button 
+                         variant={user.premium ? "outline" : "default"} 
+                         size="sm" 
+                         onClick={() => handleTogglePremium(user.id)}
+                         disabled={user.role === 'Admin'}
+                       >
+                         {user.premium ? 'Revoke' : 'Grant'}
+                       </Button>
+                       <Button 
+                         variant="destructive" 
+                         size="sm" 
+                         onClick={() => handleToggleBlock(user.id)}
+                         disabled={user.role === 'Admin'}
+                       >
+                         {user.status === 'Active' ? 'Block' : 'Unblock'}
+                       </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
