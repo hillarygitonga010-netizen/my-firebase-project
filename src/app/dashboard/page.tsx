@@ -132,7 +132,11 @@ export default function DashboardPage() {
                 </ul>
             </div>
             <DialogFooter className="sm:justify-start flex-col gap-2 pt-4">
-                <Button size="lg" className="w-full" disabled>Subscribe for Ksh 500/month (Coming Soon)</Button>
+                <Button asChild size="lg" className="w-full">
+                  <Link href="https://www.safaricom.co.ke/personal/m-pesa" target="_blank">
+                    Subscribe for Ksh 500/month
+                  </Link>
+                </Button>
                 <p className="text-xs text-muted-foreground text-center">Payments will be processed via M-Pesa to 0116825164.</p>
             </DialogFooter>
           </DialogContent>
