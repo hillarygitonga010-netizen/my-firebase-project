@@ -10,7 +10,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const SolveExamQuestionInputSchema = z.object({
+const SolveExamQuestionInputSchema = z.object({
   question: z.string().describe('The specific exam question to be answered.'),
   contextText: z.string().optional().describe('Optional: Pasted text from lecture notes or past papers for context.'),
   contextPhotoDataUri: z.string().optional().describe('Optional: A photo of notes or a past paper, as a data URI.'),
@@ -20,7 +20,7 @@ export const SolveExamQuestionInputSchema = z.object({
 });
 export type SolveExamQuestionInput = z.infer<typeof SolveExamQuestionInputSchema>;
 
-export const SolveExamQuestionOutputSchema = z.object({
+const SolveExamQuestionOutputSchema = z.object({
   directAnswer: z.string().describe('The clear, concise, and structured answer to the question, written as expected by exam markers.'),
   keyMarkingPoints: z.array(z.string()).describe('A list of bullet points highlighting what earns marks (e.g., definitions, steps, key concepts).'),
   examinerTips: z.string().describe('Advice on how to present the answer in an exam, including keywords and phrases to use.'),
