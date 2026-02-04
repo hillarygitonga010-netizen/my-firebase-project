@@ -11,6 +11,7 @@ import {
   Star,
   Zap,
   ClipboardCheck,
+  CalendarCheck,
 } from "lucide-react";
 import {
   Card,
@@ -61,6 +62,12 @@ const features = [
     description: "Get marks-oriented answers for past papers and revision questions.",
     href: "/dashboard/exam-solver",
     icon: ClipboardCheck,
+  },
+  {
+    title: "AI Study Planner",
+    description: "Generate a personalized study plan with revision notes and practice questions.",
+    href: "/dashboard/study-planner",
+    icon: CalendarCheck,
   },
   {
     title: "User Management",

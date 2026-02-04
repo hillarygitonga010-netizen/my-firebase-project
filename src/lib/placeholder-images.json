@@ -41,6 +41,12 @@
       "description": "Image representing the exam solver feature",
       "imageUrl": "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxzdHVkZW50JTIwZXhhbXxlbnwwfHx8fDE3NzAxMjMyOTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "student exam"
+    },
+    {
+      "id": "study-planner-feature",
+      "description": "Image representing the AI study planner feature",
+      "imageUrl": "https://images.unsplash.com/photo-1543269865-cbf427effbad?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxzdHVkZW50JTIwcGxhbm5pbmd8ZW58MHx8fHwxNzcxMDk4MjczfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "student planning"
     }
   ]
 }

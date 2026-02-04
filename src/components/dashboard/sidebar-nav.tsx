@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Users,
   ClipboardCheck,
+  CalendarCheck,
 } from "lucide-react";
 import {
   SidebarHeader,
@@ -29,6 +30,7 @@ const links = [
   { href: "/dashboard/text-humanizer", label: "Text Humanizer", icon: BookText },
   { href: "/dashboard/exam-predictor", label: "Exam Predictor", icon: FileQuestion },
   { href: "/dashboard/exam-solver", label: "Exam Solver", icon: ClipboardCheck },
+  { href: "/dashboard/study-planner", label: "Study Planner", icon: CalendarCheck },
 ];
 
 const adminLinks = [

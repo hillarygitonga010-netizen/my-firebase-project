@@ -11,6 +11,7 @@ import {
   ChevronRight,
   User,
   Star,
+  CalendarCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,9 @@ export function LandingPage() {
   );
   const examPredictorImg = PlaceHolderImages.find(
     (p) => p.id === "exam-predictor-feature"
+  );
+  const studyPlannerImg = PlaceHolderImages.find(
+    (p) => p.id === "study-planner-feature"
   );
 
   const features = [
@@ -54,6 +58,12 @@ export function LandingPage() {
       description:
         "Analyze your lecture notes by uploading a PDF and let our AI predict likely exam questions, helping you focus your studies.",
       image: examPredictorImg,
+    },
+    {
+      icon: CalendarCheck,
+      title: "AI Study Planner",
+      description: "Get a personalized study plan, revision notes, and practice questions to optimize your study sessions.",
+      image: studyPlannerImg,
     },
   ];
 
