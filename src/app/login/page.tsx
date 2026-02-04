@@ -33,7 +33,6 @@ export default function LoginPage() {
                 type="email"
                 placeholder="m@example.com"
                 required
-                defaultValue="admin@hilltech.ac"
               />
             </div>
             <div className="grid gap-2">
@@ -46,7 +45,7 @@ export default function LoginPage() {
                   Forgot your password?
                 </Link>
               </div>
-              <Input id="password" type="password" required defaultValue="password" />
+              <Input id="password" type="password" required />
             </div>
             <Button asChild type="submit" className="w-full">
               <Link href="/dashboard">Login</Link>
