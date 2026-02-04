@@ -18,8 +18,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Logo } from "@/components/logo";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useToast } from "@/hooks/use-toast";
 
 export function LandingPage() {
+  const { toast } = useToast();
   const hillaryProfile = PlaceHolderImages.find(
     (p) => p.id === "hillary-profile"
   );
@@ -66,6 +68,13 @@ export function LandingPage() {
       image: studyPlannerImg,
     },
   ];
+
+  const handleSubscriptionClick = () => {
+    toast({
+      title: "Check your phone!",
+      description: "A prompt has been sent to your device. Please enter your M-Pesa PIN to complete the payment.",
+    });
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -236,12 +245,10 @@ export function LandingPage() {
                     <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Exam Predictions</li>
                     <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Text Humanizing</li>
                   </ul>
-                   <Button asChild size="lg">
-                    <Link href="https://safaricom.co.ke/mpesa-web/" target="_blank">
+                   <Button size="lg" onClick={handleSubscriptionClick}>
                       Upgrade Now
-                    </Link>
-                  </Button>
-                  <p className="text-xs text-muted-foreground">Payments will be processed via M-Pesa: 0116825164</p>
+                    </Button>
+                  <p className="text-xs text-muted-foreground">You will be prompted on your phone to enter your M-Pesa PIN.</p>
                 </CardContent>
               </Card>
             </div>

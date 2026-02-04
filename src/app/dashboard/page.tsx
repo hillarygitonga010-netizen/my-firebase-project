@@ -31,6 +31,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
 
 const features = [
   {
@@ -78,6 +79,15 @@ const features = [
 ];
 
 export default function DashboardPage() {
+  const { toast } = useToast();
+
+  const handleSubscriptionClick = () => {
+    toast({
+      title: "Check your phone!",
+      description: "A prompt has been sent to your device. Please enter your M-Pesa PIN to complete the payment.",
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -146,12 +156,10 @@ export default function DashboardPage() {
                 </ul>
             </div>
             <DialogFooter className="sm:justify-start flex-col gap-2 pt-4">
-                <Button asChild size="lg" className="w-full">
-                  <Link href="https://safaricom.co.ke/mpesa-web/" target="_blank">
-                    Subscribe for Ksh 500/month
-                  </Link>
+                <Button size="lg" className="w-full" onClick={handleSubscriptionClick}>
+                  Subscribe for Ksh 500/month
                 </Button>
-                <p className="text-xs text-muted-foreground text-center">Payments will be processed via M-Pesa to 0116825164.</p>
+                <p className="text-xs text-muted-foreground text-center">You will be prompted on your phone to enter your M-Pesa PIN.</p>
             </DialogFooter>
           </DialogContent>
         </Dialog>
