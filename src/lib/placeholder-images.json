@@ -35,6 +35,12 @@
       "description": "Image representing user management",
       "imageUrl": "https://images.unsplash.com/photo-1748439281934-2803c6a3ee36?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8ZGF0YSUyMGRhc2hib2FyZHxlbnwwfHx8fDE3NzAwMjM2NDR8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "data dashboard"
+    },
+    {
+      "id": "exam-solver-feature",
+      "description": "Image representing the exam solver feature",
+      "imageUrl": "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxzdHVkZW50JTIwZXhhbXxlbnwwfHx8fDE3NzAxMjMyOTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "student exam"
     }
   ]
 }

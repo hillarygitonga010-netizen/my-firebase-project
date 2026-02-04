@@ -9,6 +9,7 @@ import {
   FileQuestion,
   LayoutDashboard,
   Users,
+  ClipboardCheck,
 } from "lucide-react";
 import {
   SidebarHeader,
@@ -27,6 +28,7 @@ const links = [
   { href: "/dashboard/problem-solver", label: "Problem Solver", icon: BrainCircuit },
   { href: "/dashboard/text-humanizer", label: "Text Humanizer", icon: BookText },
   { href: "/dashboard/exam-predictor", label: "Exam Predictor", icon: FileQuestion },
+  { href: "/dashboard/exam-solver", label: "Exam Solver", icon: ClipboardCheck },
 ];
 
 const adminLinks = [

@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Star,
   Zap,
+  ClipboardCheck,
 } from "lucide-react";
 import {
   Card,
@@ -54,6 +55,12 @@ const features = [
     description: "Upload lecture notes (PDF) to predict potential exam questions.",
     href: "/dashboard/exam-predictor",
     icon: FileQuestion,
+  },
+  {
+    title: "Exam Solver",
+    description: "Get marks-oriented answers for past papers and revision questions.",
+    href: "/dashboard/exam-solver",
+    icon: ClipboardCheck,
   },
   {
     title: "User Management",
