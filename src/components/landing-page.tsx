@@ -226,7 +226,11 @@ export function LandingPage() {
                     <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Exam Predictions</li>
                     <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Text Humanizing</li>
                   </ul>
-                  <Button size="lg" disabled>Coming Soon</Button>
+                   <Button asChild size="lg">
+                    <Link href="https://safaricom.co.ke/mpesa-web/" target="_blank">
+                      Upgrade Now
+                    </Link>
+                  </Button>
                   <p className="text-xs text-muted-foreground">Payments will be processed via M-Pesa: 0116825164</p>
                 </CardContent>
               </Card>

@@ -140,7 +140,7 @@ export default function DashboardPage() {
             </div>
             <DialogFooter className="sm:justify-start flex-col gap-2 pt-4">
                 <Button asChild size="lg" className="w-full">
-                  <Link href="https://www.safaricom.co.ke/personal/m-pesa" target="_blank">
+                  <Link href="https://safaricom.co.ke/mpesa-web/" target="_blank">
                     Subscribe for Ksh 500/month
                   </Link>
                 </Button>
