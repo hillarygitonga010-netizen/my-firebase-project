@@ -46,34 +46,42 @@ const AccessDenied = () => (
                 </div>
                 <CardTitle className="text-destructive">Access Denied: Admin Role Required</CardTitle>
                 <CardDescription>
-                    This page is restricted to administrators. Your account does not have admin privileges.
+                    This page is restricted to administrators. Your account does not currently have admin privileges.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 text-sm">
                 <Alert>
-                    <AlertTitle className="font-bold">How to Get Admin Access</AlertTitle>
-                    <AlertDescription className="text-left space-y-4 pt-2">
-                        <p>
-                           To view this page, your user account must have an 'admin' custom claim. This is a security measure to protect user data. To make yourself an admin, you need to run a secure script from your development environment.
-                        </p>
-                        
-                        <div>
-                            <h4 className="font-semibold text-foreground mb-2">Step 1: Find Your User UID</h4>
-                            <p>Log into your Firebase Project Console, go to the "Authentication" section, and copy the UID for your user account.</p>
-                        </div>
-                        
-                        <div>
-                            <h4 className="font-semibold text-foreground mb-2">Step 2: Run the Admin Script</h4>
-                            <p>A script named <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> has been provided in your project's root directory.</p>
-                            <ol className="list-decimal list-inside pl-4 mt-2 space-y-1">
-                                <li>Open the <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> file and replace the placeholder UID with your own.</li>
-                                <li>Open your terminal at the project root and run <code className="bg-muted px-1 py-0.5 rounded text-xs">node setAdmin.js</code>.</li>
-                            </ol>
-                        </div>
+                    <AlertTitle className="font-bold">How to Grant Yourself Admin Access</AlertTitle>
+                    <AlertDescription asChild>
+                        <div className="text-left space-y-4 pt-2">
+                            <p>
+                                To view this page, your user account needs an 'admin' flag. This is a secure process that must be done from your development machine. Please follow these steps precisely.
+                            </p>
+                            
+                            <div className="p-4 bg-muted/50 rounded-md border border-dashed">
+                                <h4 className="font-semibold text-foreground mb-2">Step 1: Get Your Service Account Key</h4>
+                                <ol className="list-decimal list-inside pl-4 space-y-1">
+                                    <li>Go to your <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline font-medium">Firebase Project Console</a>.</li>
+                                    <li>Navigate to Project settings &rarr; Service accounts.</li>
+                                    <li>Click <strong>Generate new private key</strong> and download the JSON file.</li>
+                                    <li>Move the downloaded file to the root of this project and rename it to `serviceAccountKey.json`.</li>
+                                </ol>
+                            </div>
+                            
+                             <div className="p-4 bg-muted/50 rounded-md border border-dashed">
+                                <h4 className="font-semibold text-foreground mb-2">Step 2: Configure and Run the Admin Script</h4>
+                                <p>A script named <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> has been provided in your project's root directory.</p>
+                                <ol className="list-decimal list-inside pl-4 mt-2 space-y-1">
+                                    <li>Open the <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> file and replace the placeholder email with your own admin email address.</li>
+                                    <li>Open your terminal at the project root and run the command: <code className="bg-muted px-1 py-0.5 rounded text-xs">node setAdmin.js</code>.</li>
+                                    <li>Look for the ✅ success message in your terminal.</li>
+                                </ol>
+                            </div>
 
-                        <div>
-                           <h4 className="font-semibold text-foreground mb-2 text-destructive">Step 3: Refresh Your Authentication Token (Crucial!)</h4>
-                            <p>After the script confirms success, you MUST <strong className="text-destructive">log out</strong> of this web application and then <strong className="text-destructive">log back in</strong>. This step is required for your new admin role to be applied.</p>
+                            <div className="p-4 bg-primary/10 rounded-md border border-primary/50">
+                               <h4 className="font-semibold text-primary mb-2">Step 3: Refresh Your Authentication (Crucial!)</h4>
+                                <p>After the script confirms success, you MUST <strong className="text-primary">log out</strong> of this web application and then <strong className="text-primary">log back in</strong>. This step is required for your new admin role to be applied to your session.</p>
+                            </div>
                         </div>
                     </AlertDescription>
                 </Alert>

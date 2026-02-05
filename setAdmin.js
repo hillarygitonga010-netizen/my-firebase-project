@@ -1,78 +1,74 @@
-// This script sets a custom user claim on a Firebase user to grant them admin privileges.
-// This is a secure, server-side operation and is the standard way to manage user roles.
+// A one-time script to grant a user admin privileges.
+// Run this script from your project's root directory using `node setAdmin.js`
 
-// --- INSTRUCTIONS ---
-// 1. Install 'firebase-admin':
-//    Run `npm install firebase-admin` in your terminal at the project root.
-//
-// 2. Get Service Account Key:
-//    - Go to your Firebase Project Settings > Service accounts.
-//    - Click "Generate new private key". A JSON file will be downloaded.
-//    - Place this file in your project's root directory and rename it to "serviceAccountKey.json".
-//      (This file is included in .gitignore and should NOT be committed to your repository).
-//
-// 3. Find User UID:
-//    - Go to Firebase Console > Authentication > Users.
-//    - Copy the "User UID" for the user you want to make an admin.
-//
-// 4. Set the UID below:
-//    - Replace "PUT_USER_UID_HERE" with the UID you copied.
-//
-// 5. Run the script:
-//    - Run `node setAdmin.js` in your terminal from the project root.
-//
-// 6. CRUCIAL: Log out and log back into the web app for the new role to take effect.
-// --------------------
+// =======================================================================
+// ========================= INSTRUCTIONS ================================
+// =======================================================================
 
+// 1. **SET YOUR ADMIN EMAIL**:
+//    Replace 'your-email@example.com' with the email of the user
+//    you want to make an admin.
+const ADMIN_EMAIL = "your-email@example.com";
 
-// --- CONFIGURATION ---
-const uid = "PUT_USER_UID_HERE"; // <<< PASTE THE USER'S UID HERE
-// ---------------------
+// 2. **GET YOUR SERVICE ACCOUNT KEY**:
+//    a. Go to your Firebase project settings -> Service accounts.
+//    b. Click "Generate new private key". A JSON file will download.
+//    c. Place this file in the ROOT of your project.
+//    d. RENAME the file to 'serviceAccountKey.json'.
+//    (This file is in .gitignore, so it won't be committed to your repo)
 
+// 3. **RUN THE SCRIPT**:
+//    Open your terminal in the project's root directory and run:
+//    node setAdmin.js
 
-const admin = require('firebase-admin');
-const fs = require('fs');
+// 4. **LOG OUT & LOG BACK IN**:
+//    This is CRUCIAL. After the script runs successfully, you must
+//    log out of the web app and log back in to get the new admin role.
 
-const serviceAccountPath = './serviceAccountKey.json';
-
-if (!fs.existsSync(serviceAccountPath)) {
-  console.error("❌ ERROR: Service account key file not found!");
-  console.error(`Please download your service account key from the Firebase Console and save it as 'serviceAccountKey.json' in the project root.`);
-  process.exit(1);
-}
-
-const serviceAccount = require(serviceAccountPath);
-
-if (!uid || uid === "PUT_USER_UID_HERE") {
-    console.error("❌ ERROR: User UID is not set.");
-    console.error("Please edit `setAdmin.js` and replace 'PUT_USER_UID_HERE' with the actual User UID from the Firebase Authentication console.");
-    process.exit(1);
-}
+// =======================================================================
+// ====================== END OF INSTRUCTIONS ============================
+// =======================================================================
 
 
-// Initialize Firebase Admin SDK
+const admin = require("firebase-admin");
+
 try {
+    const serviceAccount = require("./serviceAccountKey.json");
+
+    if (ADMIN_EMAIL === "your-email@example.com") {
+        console.error("\n❌ ERROR: Please edit setAdmin.js and set the ADMIN_EMAIL variable.\n");
+        process.exit(1);
+    }
+
     admin.initializeApp({
         credential: admin.credential.cert(serviceAccount)
     });
-} catch(error) {
-    console.error("❌ ERROR: Failed to initialize Firebase Admin SDK.", error.message);
-    console.log("This can happen if the service account key is invalid or if initializeApp has already been called elsewhere.");
-    process.exit(1);
-}
 
+    admin.auth().getUserByEmail(ADMIN_EMAIL)
+        .then(user => {
+            return admin.auth().setCustomUserClaims(user.uid, { admin: true });
+        })
+        .then(() => {
+            console.log(`\n✅ Success! ${ADMIN_EMAIL} has been made an admin.`);
+            console.log("➡️  Next Step: You MUST log out and log back into the web application for the change to take effect.\n");
+            process.exit(0);
+        })
+        .catch(error => {
+            if (error.code === 'auth/user-not-found') {
+                 console.error(`\n❌ ERROR: User with email "${ADMIN_EMAIL}" not found in Firebase Authentication.`);
+            } else {
+                 console.error("\n❌ An error occurred:", error.message);
+            }
+            console.log("   Please check the email address and try again.\n");
+            process.exit(1);
+        });
 
-// Set admin custom claim for the specified user
-admin.auth().setCustomUserClaims(uid, { admin: true })
-  .then(() => {
-    console.log(`✅ Success! Custom claim 'admin: true' has been set for user UID: ${uid}`);
-    console.log("➡️  Next Step: Log out and log back into the web app for the changes to take effect.");
-    process.exit(0);
-  })
-  .catch(error => {
-    console.error("❌ ERROR: Failed to set custom claim:", error.message);
-    if(error.code === 'auth/user-not-found'){
-        console.error(`No user found with the UID '${uid}'. Please double-check the UID in the Firebase Console.`);
+} catch (error) {
+    if (error.code === 'MODULE_NOT_FOUND') {
+        console.error("\n❌ ERROR: 'serviceAccountKey.json' not found in the project root.");
+        console.error("   Please follow step 2 in the instructions at the top of this script.\n");
+    } else {
+        console.error("\n❌ An unexpected error occurred:", error.message);
     }
     process.exit(1);
-  });
+}
