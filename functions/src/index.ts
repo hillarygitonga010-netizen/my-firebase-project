@@ -20,9 +20,7 @@ const db = admin.firestore();
 const corsHandler = cors({origin: true});
 
 // Helper function to get M-Pesa API access token
-const getAccessToken = async () => {
-  const consumerKey = functions.config().mpesa.consumer_key;
-  const consumerSecret = functions.config().mpesa.consumer_secret;
+const getAccessToken = async (consumerKey: string, consumerSecret: string) => {
   const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString("base64");
   
   const url = "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials";
@@ -36,7 +34,8 @@ const getAccessToken = async () => {
     return response.data.access_token;
   } catch (error) {
     console.error("Error getting access token:", error);
-    throw new functions.https.HttpsError("internal", "Could not get M-Pesa access token.");
+    // Use a standard Error for onRequest functions
+    throw new Error("Could not get M-Pesa access token.");
   }
 };
 
@@ -44,6 +43,14 @@ const getAccessToken = async () => {
 // 1. createStkPush Cloud Function
 export const createStkPush = functions.https.onRequest((req, res) => {
   corsHandler(req, res, async () => {
+    // Defensively check for required environment variables
+    const mpesaConfig = functions.config().mpesa;
+    if (!mpesaConfig || !mpesaConfig.consumer_key || !mpesaConfig.consumer_secret || !mpesaConfig.shortcode || !mpesaConfig.passkey) {
+        console.error("M-Pesa environment variables not set. Please run 'firebase functions:config:set mpesa.key=value' for each required key.");
+        res.status(500).json({ error: "Server configuration error. Please contact support." });
+        return;
+    }
+    
     if (req.method !== "POST") {
       res.status(405).send("Method Not Allowed");
       return;
@@ -56,8 +63,7 @@ export const createStkPush = functions.https.onRequest((req, res) => {
       return;
     }
 
-    const shortCode = functions.config().mpesa.shortcode;
-    const passkey = functions.config().mpesa.passkey;
+    const { consumer_key: consumerKey, consumer_secret: consumerSecret, shortcode: shortCode, passkey } = mpesaConfig;
 
     const timestamp = new Date().toISOString().replace(/[^0-9]/g, "").slice(0, -3);
     const password = Buffer.from(`${shortCode}${passkey}${timestamp}`).toString("base64");
@@ -66,7 +72,7 @@ export const createStkPush = functions.https.onRequest((req, res) => {
     const callbackUrl = `https://us-central1-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/stkCallback`;
 
     try {
-      const accessToken = await getAccessToken();
+      const accessToken = await getAccessToken(consumerKey, consumerSecret);
       const stkUrl = "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest";
       
       const response = await axios.post(stkUrl, {
