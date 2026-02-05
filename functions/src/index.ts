@@ -11,6 +11,12 @@ import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import axios from "axios";
 import * as cors from "cors";
+import * as dayjs from "dayjs";
+import * as utc from "dayjs/plugin/utc";
+import * as timezone from "dayjs/plugin/timezone";
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 // Initialize Firebase Admin SDK
 admin.initializeApp();
@@ -193,6 +199,9 @@ export const stkCallback = functions.https.onRequest(async (req, res) => {
                 await userRef.update({
                     isPremium: true,
                     plan: "Pro",
+                    // Also upgrade their trial system upon successful payment
+                    maxDailyTrials: 10,
+                    dailyTrials: 10,
                 });
                 console.log(`User ${paymentData.userId} successfully upgraded to premium.`);
             } else {
@@ -211,5 +220,99 @@ export const stkCallback = functions.https.onRequest(async (req, res) => {
     } catch (error) {
         console.error(`Error processing callback for ${CheckoutRequestID}:`, error);
         res.status(500).send("Error processing callback.");
+    }
+});
+
+
+// 3. useTrial Callable Function
+export const useTrial = functions.https.onCall(async (_, context) => {
+    if (!context.auth) {
+        throw new functions.https.HttpsError("unauthenticated", "You must be logged in to use a trial.");
+    }
+
+    const uid = context.auth.uid;
+    const userRef = db.collection("users").doc(uid);
+    const today = dayjs().tz("Africa/Nairobi").startOf("day");
+
+    return db.runTransaction(async (transaction) => {
+        const userDoc = await transaction.get(userRef);
+
+        if (!userDoc.exists) {
+            throw new functions.https.HttpsError("not-found", "User document not found.");
+        }
+
+        const userData = userDoc.data()!;
+        let { dailyTrials, maxDailyTrials, lastTrialDate } = userData;
+        const lastTrialDay = lastTrialDate ? dayjs(lastTrialDate.toDate()).tz("Africa/Nairobi").startOf("day") : null;
+        
+        // Initialize trial fields if they don't exist
+        maxDailyTrials = maxDailyTrials ?? 2;
+        
+        // Reset trials if it's a new day
+        if (!lastTrialDay || lastTrialDay.isBefore(today)) {
+            dailyTrials = maxDailyTrials;
+        }
+
+        dailyTrials = dailyTrials ?? maxDailyTrials;
+
+        if (dailyTrials <= 0) {
+            throw new functions.https.HttpsError("permission-denied", "You are out of daily trials. Please upgrade or try again tomorrow.");
+        }
+        
+        const oldValue = dailyTrials;
+        const newValue = dailyTrials - 1;
+
+        transaction.update(userRef, {
+            dailyTrials: newValue,
+            lastTrialDate: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        
+        // Log the trial usage
+        const logRef = db.collection("trialLogs").doc();
+        transaction.set(logRef, {
+            uid,
+            action: "trialUsed",
+            oldValue,
+            newValue,
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        return { success: true, remainingTrials: newValue };
+    });
+});
+
+
+// 4. grantUpgradedTrials Callable Function
+export const grantUpgradedTrials = functions.https.onCall(async (data, context) => {
+    if (context.auth?.token.admin !== true) {
+        throw new functions.https.HttpsError("permission-denied", "You must be an admin to perform this action.");
+    }
+    
+    const { uid } = data;
+    if (!uid) {
+        throw new functions.https.HttpsError("invalid-argument", "The function must be called with a 'uid'.");
+    }
+
+    const userRef = db.collection("users").doc(uid);
+    
+    try {
+        await userRef.update({
+            dailyTrials: 10,
+            maxDailyTrials: 10,
+        });
+
+        await db.collection("trialLogs").add({
+            uid: context.auth.uid,
+            targetUid: uid,
+            action: "upgrade",
+            oldValue: 2, // Assuming they came from 2
+            newValue: 10,
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        return { success: true, message: `User ${uid} has been upgraded to 10 daily trials.` };
+    } catch (error) {
+        console.error("Error granting upgraded trials:", error);
+        throw new functions.https.HttpsError("internal", "An error occurred while upgrading the user.");
     }
 });

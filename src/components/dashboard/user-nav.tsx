@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation';
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "../ui/skeleton";
-import { Star } from "lucide-react";
+import { Star, Zap } from "lucide-react";
 
 export function UserNav() {
   const { user, loading: userLoading } = useUser();
@@ -57,6 +57,9 @@ export function UserNav() {
   }
   
   const isPremium = userData?.isPremium ?? false;
+  const dailyTrials = userData?.dailyTrials ?? 0;
+  const maxDailyTrials = userData?.maxDailyTrials ?? 2;
+
 
   return (
     <DropdownMenu>
@@ -99,6 +102,10 @@ export function UserNav() {
                 <Star className="mr-1 h-3 w-3" />
                 {isPremium ? 'Premium' : 'Standard'}
             </Badge>
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Zap className="h-3 w-3"/>
+              <span>{dailyTrials}/{maxDailyTrials} Trials</span>
+            </div>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout}>

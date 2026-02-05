@@ -59,6 +59,9 @@ export default function SignupPage() {
         status: 'Active',
         role: 'User',
         joined: serverTimestamp(),
+        dailyTrials: 2,
+        maxDailyTrials: 2,
+        lastTrialDate: null,
       });
 
       toast({

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { collection, doc, updateDoc } from "firebase/firestore";
+import { getFunctions, httpsCallable } from "firebase/functions";
 import { useCollection, useFirestore, useUser } from "@/firebase";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Search, Star, UserX, ShieldAlert, Loader2 } from "lucide-react";
+import { Search, Star, UserX, ShieldAlert, Loader2, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -34,6 +35,8 @@ type AppUser = {
   role?: "Admin" | "User";
   joined?: any; // Firestore Timestamp or string
   isPremium?: boolean;
+  dailyTrials?: number;
+  maxDailyTrials?: number;
 };
 
 // Component to show when user is not an admin
@@ -131,25 +134,27 @@ export default function UserManagementPage() {
   // The useCollection hook will not run if the query is null.
   const { data: users, loading: usersLoading } = useCollection(usersCollection);
 
-  const handleTogglePremium = async (userId: string, currentPremium: boolean) => {
+  const handleGrantUpgradedTrials = async (userId: string) => {
     if (!isAdmin) return;
-    const userToUpdate = users?.find((u) => u.id === userId) as AppUser | undefined;
-    if (!userToUpdate) return;
-
-    const isGranting = !currentPremium;
-    const userDocRef = doc(firestore, 'users', userId);
+    
+    const grantUpgradedTrialsFn = httpsCallable(getFunctions(), 'grantUpgradedTrials');
+    
+    toast({
+        title: "Upgrading Trials...",
+        description: "Please wait a moment.",
+    });
 
     try {
-        await updateDoc(userDocRef, { isPremium: isGranting, plan: isGranting ? 'Pro' : 'Free' });
+        const result = await grantUpgradedTrialsFn({ uid: userId });
         toast({
-            title: "Premium Access Updated",
-            description: `${userToUpdate.name} has been ${isGranting ? 'granted' : 'revoked from'} premium access.`,
+            title: "Success",
+            description: (result.data as any).message,
         });
     } catch (e: any) {
         toast({
             variant: "destructive",
-            title: "Update Failed",
-            description: e.message || "Could not update premium status.",
+            title: "Upgrade Failed",
+            description: e.message || "Could not upgrade user trials.",
         });
     }
   };
@@ -198,7 +203,7 @@ export default function UserManagementPage() {
                 <Skeleton className="h-5 w-20" />
             </TableCell>
             <TableCell>
-                <Skeleton className="h-6 w-24" />
+                 <Skeleton className="h-5 w-20" />
             </TableCell>
             <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2">
@@ -253,8 +258,8 @@ export default function UserManagementPage() {
               <TableRow>
                 <TableHead>User</TableHead>
                 <TableHead className="hidden sm:table-cell">Status</TableHead>
+                <TableHead>Trials</TableHead>
                 <TableHead className="hidden md:table-cell">Joined</TableHead>
-                <TableHead>Premium</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -264,6 +269,8 @@ export default function UserManagementPage() {
                 const joinedDate = user.joined?.toDate ? user.joined.toDate().toLocaleDateString() : (user.joined || 'N/A');
                 const status = user.status ?? 'Active';
                 const isPremium = user.isPremium ?? false;
+                const dailyTrials = user.dailyTrials ?? 0;
+                const maxDailyTrials = user.maxDailyTrials ?? 2;
 
                 return (
                   <TableRow key={user.id}>
@@ -276,21 +283,22 @@ export default function UserManagementPage() {
                         {status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">{joinedDate}</TableCell>
                     <TableCell>
-                       <Badge variant={isPremium ? "default" : "outline"}>
-                          <Star className="mr-1 h-3 w-3" />
-                          {isPremium ? 'Premium' : 'Standard'}
+                       <Badge variant={isPremium || maxDailyTrials > 2 ? "default" : "outline"}>
+                          <Zap className="mr-1 h-3 w-3" />
+                          {dailyTrials} / {maxDailyTrials}
                       </Badge>
                     </TableCell>
+                    <TableCell className="hidden md:table-cell">{joinedDate}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
                          <Button 
-                           variant={isPremium ? "outline" : "default"} 
+                           variant="outline" 
                            size="sm" 
-                           onClick={() => handleTogglePremium(user.id, isPremium)}
+                           onClick={() => handleGrantUpgradedTrials(user.id)}
+                           disabled={maxDailyTrials > 2}
                          >
-                           {isPremium ? 'Revoke' : 'Grant'}
+                           Grant Trials
                          </Button>
                          <Button 
                            variant="destructive" 

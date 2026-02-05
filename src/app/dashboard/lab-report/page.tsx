@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { GenerateLabReportInput } from "@/ai/flows/generate-lab-report";
 import { ExportControls } from "@/components/export-controls";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getFunctions, httpsCallable } from "firebase/functions";
 
 type InputType = "text" | "image" | "pdf";
 
@@ -26,6 +27,21 @@ export default function LabReportGeneratorPage() {
   const [showingPrevious, setShowingPrevious] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
+
+  const useTrial = async () => {
+    const useTrialFn = httpsCallable(getFunctions(), 'useTrial');
+    try {
+      await useTrialFn();
+      return true;
+    } catch (error: any) {
+      toast({
+        title: "Out of Trials",
+        description: error.message || "You have no more trials for today.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
 
   const resetState = () => {
     setFile(null);
@@ -79,6 +95,11 @@ export default function LabReportGeneratorPage() {
 
     if (!hasInput) {
         toast({ title: "No input provided", description: "Please provide your lab notes in one of the formats.", variant: "destructive" });
+        return;
+    }
+    
+    const hasTrial = await useTrial();
+    if (!hasTrial) {
         return;
     }
 

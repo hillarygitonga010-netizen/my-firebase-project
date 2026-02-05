@@ -8,7 +8,7 @@
 // 1. **SET YOUR ADMIN EMAIL**:
 //    Replace 'your-email@example.com' with the email of the user
 //    you want to make an admin.
-const ADMIN_EMAIL = "your-email@example.com";
+const ADMIN_EMAIL = "hillarygitonga010@gmail.com";
 
 // 2. **GET YOUR SERVICE ACCOUNT KEY**:
 //    a. Go to your Firebase project settings -> Service accounts.

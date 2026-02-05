@@ -41,6 +41,19 @@
                     "type": "string",
                     "format": "date-time",
                     "description": "The timestamp of when the user joined."
+                },
+                "dailyTrials": {
+                    "type": "number",
+                    "description": "Remaining trials for the current day."
+                },
+                "maxDailyTrials": {
+                    "type": "number",
+                    "description": "Maximum daily trials allowed (2 default, 10 upgraded)."
+                },
+                "lastTrialDate": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Timestamp of the last trial usage."
                 }
             },
             "required": [
@@ -101,6 +114,36 @@
                 }
             },
             "required": ["userId", "phone", "amount", "checkoutRequestID", "status", "timestamp"]
+        },
+        "trialLog": {
+            "title": "Trial Log",
+            "description": "A log entry for a trial-related action.",
+            "type": "object",
+            "properties": {
+                "uid": {
+                    "type": "string",
+                    "description": "The ID of the user performing the action."
+                },
+                "action": {
+                    "type": "string",
+                    "enum": ["trialUsed", "upgrade"],
+                    "description": "The type of action performed."
+                },
+                "oldValue": {
+                    "type": "number",
+                    "description": "The trial count before the action."
+                },
+                "newValue": {
+                    "type": "number",
+                    "description": "The trial count after the action."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The timestamp of the action."
+                }
+            },
+            "required": ["uid", "action", "timestamp"]
         }
     },
     "auth": {
@@ -120,6 +163,12 @@
                 "$ref": "#/backend/entities/payment"
             },
             "description": "A collection of all M-Pesa payment transactions."
+        },
+        "/trialLogs/{logId}": {
+            "schema": {
+                "$ref": "#/backend/entities/trialLog"
+            },
+            "description": "A collection of logs for trial usage and upgrades."
         }
     }
 }
