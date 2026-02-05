@@ -21,6 +21,7 @@ const corsHandler = cors({origin: true});
 
 // Helper function to get M-Pesa API access token
 const getAccessToken = async (consumerKey: string, consumerSecret: string) => {
+  console.log("Attempting to get M-Pesa access token...");
   const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString("base64");
   
   const url = "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials";
@@ -31,13 +32,19 @@ const getAccessToken = async (consumerKey: string, consumerSecret: string) => {
         Authorization: `Basic ${auth}`,
       },
     });
+    console.log("Successfully retrieved M-Pesa access token.");
     return response.data.access_token;
   } catch (error: any) {
-    console.error("Error getting M-Pesa access token. This is often caused by the Firebase project being on the 'Spark' (free) plan, which blocks outbound network requests. Please upgrade to the 'Blaze' (pay-as-you-go) plan to enable this functionality.", error.message);
+    console.error("CRITICAL: Error getting M-Pesa access token.");
+    console.error("This is very often caused by the Firebase project being on the 'Spark' (free) plan, which blocks all outbound network requests. Please upgrade your project to the 'Blaze' (pay-as-you-go) plan to enable this functionality.");
+    
     if (error.response) {
         console.error("Safaricom API Error Response:", JSON.stringify(error.response.data, null, 2));
+    } else {
+        console.error("Error details:", error.message);
     }
-    throw new Error("Could not get M-Pesa access token. Check function logs for details.");
+    // This specific error is thrown to be caught and sent back to the client.
+    throw new Error("Could not get M-Pesa access token. Check function logs for details. If you are on the Firebase Spark plan, you must upgrade to Blaze.");
   }
 };
 
@@ -45,25 +52,33 @@ const getAccessToken = async (consumerKey: string, consumerSecret: string) => {
 // 1. createStkPush Cloud Function
 export const createStkPush = functions.https.onRequest((req, res) => {
   corsHandler(req, res, async () => {
-    // Defensively check for required environment variables
-    const mpesaConfig = functions.config().mpesa;
-    if (!mpesaConfig || !mpesaConfig.consumer_key || !mpesaConfig.consumer_secret || !mpesaConfig.shortcode || !mpesaConfig.passkey) {
-        console.error("M-Pesa environment variables not set. Please run 'firebase functions:config:set mpesa.key=value' for each required key.");
-        res.status(500).json({ error: "Server configuration error. Please contact support." });
-        return;
-    }
-    
+    console.log("createStkPush function invoked.");
+
     if (req.method !== "POST") {
+      console.log(`Method Not Allowed: ${req.method}`);
       res.status(405).send("Method Not Allowed");
       return;
     }
 
+    console.log("Request body:", JSON.stringify(req.body, null, 2));
+
+    // Defensively check for required environment variables
+    const mpesaConfig = functions.config().mpesa;
+    if (!mpesaConfig || !mpesaConfig.consumer_key || !mpesaConfig.consumer_secret || !mpesaConfig.shortcode || !mpesaConfig.passkey) {
+        console.error("FATAL: M-Pesa environment variables not set. Please run 'firebase functions:config:set mpesa.key=value' for each required key.");
+        res.status(500).json({ error: "Server configuration error. M-Pesa credentials are not set. Please contact support." });
+        return;
+    }
+    console.log("M-Pesa config found.");
+    
     const {phone, amount, plan, uid} = req.body;
 
     if (!phone || !amount || !uid) {
-      res.status(400).json({error: "Missing required fields: phone, amount, uid."});
-      return;
+        console.error("Bad Request: Missing required fields.", { phone: !!phone, amount: !!amount, uid: !!uid });
+        res.status(400).json({error: "Missing required fields: phone, amount, uid."});
+        return;
     }
+    console.log("Request body validated.");
 
     const { consumer_key: consumerKey, consumer_secret: consumerSecret, shortcode: shortCode, passkey } = mpesaConfig;
 
@@ -78,7 +93,7 @@ export const createStkPush = functions.https.onRequest((req, res) => {
       const accessToken = await getAccessToken(consumerKey, consumerSecret);
       const stkUrl = "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest";
       
-      const response = await axios.post(stkUrl, {
+      const stkData = {
         BusinessShortCode: shortCode,
         Password: password,
         Timestamp: timestamp,
@@ -90,7 +105,10 @@ export const createStkPush = functions.https.onRequest((req, res) => {
         CallBackURL: callbackUrl,
         AccountReference: "HillTechPremium",
         TransactionDesc: `Premium Subscription for ${plan}`,
-      }, {
+      };
+      
+      console.log("Attempting to initiate STK Push with data:", JSON.stringify(stkData, null, 2));
+      const response = await axios.post(stkUrl, stkData, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
@@ -98,9 +116,11 @@ export const createStkPush = functions.https.onRequest((req, res) => {
       });
 
       const {MerchantRequestID, CheckoutRequestID, ResponseCode, ResponseDescription} = response.data;
+      console.log("STK Push initiated. Safaricom Response:", JSON.stringify(response.data, null, 2));
 
       if (ResponseCode === "0") {
         // Store transaction details in Firestore
+        console.log(`STK Push successful. Saving payment details to Firestore for CheckoutRequestID: ${CheckoutRequestID}`);
         await db.collection("payments").doc(CheckoutRequestID).set({
           userId: uid,
           phone,
@@ -109,17 +129,19 @@ export const createStkPush = functions.https.onRequest((req, res) => {
           checkoutRequestID: CheckoutRequestID,
           merchantRequestID: MerchantRequestID,
           status: "pending",
-          timestamp,
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
         });
-        res.status(200).json({message: "STK push initiated successfully."});
+        res.status(200).json({message: "STK push initiated successfully. Please check your phone."});
       } else {
+        // This case might be rare, as Safaricom usually sends an error via HTTP status code, but we handle it.
+        console.error(`STK Push was accepted but returned a non-zero ResponseCode: ${ResponseCode} - ${ResponseDescription}`);
         throw new Error(ResponseDescription);
       }
 
     } catch (error: any) {
       console.error("STK Push failed:", error.message);
       if (error.response) {
-          console.error("Safaricom API Error Response:", JSON.stringify(error.response.data, null, 2));
+          console.error("Underlying Safaricom API Error Response:", JSON.stringify(error.response.data, null, 2));
       }
       res.status(500).json({error: `Failed to initiate STK push. Reason: ${error.message}`});
     }
@@ -132,6 +154,14 @@ export const stkCallback = functions.https.onRequest(async (req, res) => {
     console.log("STK Callback received:", JSON.stringify(req.body, null, 2));
 
     const callbackData = req.body.Body.stkCallback;
+    
+    // Handle cases where the callback is for a cancelled request or other non-success scenarios
+    if (!callbackData || !callbackData.CheckoutRequestID) {
+        console.log("Callback received without CheckoutRequestID. Ignoring.");
+        res.status(200).send("Callback processed (ignored).");
+        return;
+    }
+
     const {ResultCode, ResultDesc, CheckoutRequestID, CallbackMetadata} = callbackData;
 
     const paymentRef = db.collection("payments").doc(CheckoutRequestID);
@@ -139,26 +169,31 @@ export const stkCallback = functions.https.onRequest(async (req, res) => {
     try {
         if (ResultCode === 0) {
             // Payment was successful
+            console.log(`Payment successful for ${CheckoutRequestID}. Updating Firestore.`);
             await paymentRef.update({
                 status: "success",
                 resultCode: ResultCode,
                 resultDesc: ResultDesc,
-                callbackMetadata: CallbackMetadata.Item,
+                callbackMetadata: CallbackMetadata?.Item, // It might not exist on failure
             });
 
             // Get user and upgrade their account
             const paymentDoc = await paymentRef.get();
-            const userId = paymentDoc.data()?.userId;
-            if (userId) {
-                const userRef = db.collection("users").doc(userId);
+            const paymentData = paymentDoc.data();
+            
+            if (paymentData && paymentData.userId) {
+                const userRef = db.collection("users").doc(paymentData.userId);
                 await userRef.update({
                     isPremium: true,
                     plan: "Pro",
                 });
-                console.log(`User ${userId} successfully upgraded to premium.`);
+                console.log(`User ${paymentData.userId} successfully upgraded to premium.`);
+            } else {
+                 console.error(`Could not find user ID on payment document for ${CheckoutRequestID}. Cannot upgrade account.`);
             }
         } else {
             // Payment failed or was cancelled
+            console.log(`Payment failed for ${CheckoutRequestID}. ResultCode: ${ResultCode}, Desc: ${ResultDesc}`);
             await paymentRef.update({
                 status: "failed",
                 resultCode: ResultCode,
@@ -168,7 +203,7 @@ export const stkCallback = functions.https.onRequest(async (req, res) => {
         }
         res.status(200).send("Callback processed successfully.");
     } catch (error) {
-        console.error("Error processing callback:", error);
+        console.error(`Error processing callback for ${CheckoutRequestID}:`, error);
         res.status(500).send("Error processing callback.");
     }
 });
