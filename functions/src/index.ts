@@ -304,23 +304,23 @@ export const grantUpgradedTrials = functions.https.onCall(async (data, context) 
     const userRef = db.collection("users").doc(uid);
     
     try {
-        await db.runTransaction(async (transaction) => {
+        const resultMessage = await db.runTransaction(async (transaction) => {
             const userDoc = await transaction.get(userRef);
 
             if (!userDoc.exists) {
-                throw new functions.https.HttpsError("not-found", "The specified user document does not exist.");
+                // This error will be caught by the outer catch block
+                throw new functions.https.HttpsError("not-found", "The specified user does not exist.");
             }
 
             const userData = userDoc.data()!;
             const oldValue = userData.maxDailyTrials ?? 2;
             
-            // Idempotency: if already upgraded, do nothing.
+            // Idempotency check: if already upgraded, do nothing and return a specific message.
             if (oldValue === 10) {
-                console.log(`User ${uid} is already upgraded. No action taken.`);
-                return; 
+                return `User ${uid} is already upgraded. No action taken.`;
             }
             
-            // 4. Update user document and create an audit log entry.
+            // Update user document and create an audit log entry.
             transaction.update(userRef, {
                 dailyTrials: 10,
                 maxDailyTrials: 10,
@@ -335,19 +335,23 @@ export const grantUpgradedTrials = functions.https.onCall(async (data, context) 
                 newValue: 10,
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
             });
-        });
 
-        console.log(`Successfully upgraded user ${uid} to 10 trials.`);
-        return { success: true, message: `User ${uid} has been successfully upgraded to 10 daily trials.` };
+            return `User ${uid} has been successfully upgraded to 10 daily trials.`;
+        });
+        
+        console.log(resultMessage);
+        return { success: true, message: resultMessage };
 
     } catch (error: any) {
         console.error(`Error in grantUpgradedTrials for user ${uid}:`, error);
         
+        // Re-throw HttpsError so it's sent to the client correctly
         if (error instanceof functions.https.HttpsError) {
           throw error;
         }
 
-        throw new functions.https.HttpsError("internal", "An unexpected error occurred while upgrading trials. Check function logs.");
+        // For any other unexpected errors, throw a generic internal error
+        throw new functions.https.HttpsError("internal", "An unexpected error occurred while upgrading trials. Please check function logs.");
     }
 });
 
@@ -381,7 +385,7 @@ export const beforeUserSignIn = functions.auth.user().beforeSignIn(async (user) 
 
 // 6. toggleUserBlock Callable Function
 export const toggleUserBlock = functions.https.onCall(async (data, context) => {
-    // Authentication & Authorization
+    // 1. Authentication & Authorization check
     if (!context.auth || context.auth.token.admin !== true) {
         throw new functions.https.HttpsError(
             "permission-denied",
@@ -389,7 +393,7 @@ export const toggleUserBlock = functions.https.onCall(async (data, context) => {
         );
     }
 
-    // Input Validation
+    // 2. Input Validation
     const { targetUid, newStatus } = data;
     if (!targetUid || (newStatus !== 'Blocked' && newStatus !== 'Active')) {
         throw new functions.https.HttpsError(
@@ -397,34 +401,57 @@ export const toggleUserBlock = functions.https.onCall(async (data, context) => {
             "The function must be called with a 'targetUid' and a 'newStatus' of 'Blocked' or 'Active'."
         );
     }
+    
+    if (targetUid === context.auth.uid) {
+        throw new functions.https.HttpsError(
+            "invalid-argument",
+            "Admins cannot block themselves."
+        );
+    }
 
     const userRef = db.collection("users").doc(targetUid);
-    const logRef = db.collection("blockLogs").doc();
     const adminUid = context.auth.uid;
     const action = newStatus === 'Blocked' ? 'blocked' : 'unblocked';
 
     try {
-        await userRef.update({ status: newStatus });
-        console.log(`User ${targetUid} status updated to ${newStatus}.`);
+        // First, check if the user exists before proceeding
+        const userDoc = await userRef.get();
+        if (!userDoc.exists) {
+            throw new functions.https.HttpsError("not-found", "The specified user to block or unblock does not exist.");
+        }
 
-        // If blocking, also revoke refresh tokens to invalidate current sessions
+        // Update status and log in one atomic transaction
+        await db.runTransaction(async (transaction) => {
+            const logRef = db.collection("blockLogs").doc();
+            transaction.update(userRef, { status: newStatus });
+            transaction.set(logRef, {
+                uid: targetUid,
+                action: action,
+                adminUid: adminUid,
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            });
+        });
+
+        console.log(`User ${targetUid} status updated to ${newStatus}. Log entry created.`);
+
+        // After successfully blocking, revoke refresh tokens to invalidate current sessions.
+        // This is done outside the transaction as it's an Auth action, not Firestore.
         if (newStatus === 'Blocked') {
             await admin.auth().revokeRefreshTokens(targetUid);
             console.log(`Refresh tokens revoked for user ${targetUid}.`);
         }
         
-        // Audit Log
-        await logRef.set({
-            uid: targetUid,
-            action: action,
-            adminUid: adminUid,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        });
-        
         return { success: true, message: `User has been successfully ${action}.` };
 
     } catch (error: any) {
         console.error(`Error in toggleUserBlock for user ${targetUid} by admin ${adminUid}:`, error);
-        throw new functions.https.HttpsError("internal", "An unexpected error occurred. Please check the function logs.");
+
+        // Re-throw HttpsError so it's sent to the client correctly
+        if (error instanceof functions.https.HttpsError) {
+          throw error;
+        }
+
+        // For any other unexpected errors, throw a generic internal error
+        throw new functions.https.HttpsError("internal", "An unexpected error occurred. Please check the function logs for details.");
     }
 });
