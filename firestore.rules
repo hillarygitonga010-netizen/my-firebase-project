@@ -1,6 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // Users can read and update their own profile.
+    // They can only be created via the backend.
+    match /users/{userId} {
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if false;
+    }
+    
+    // Payments can only be read by the user who made them.
+    // They can only be created or updated by backend functions.
+    match /payments/{paymentId} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow create, update, delete: if false; 
+    }
+
+    // Default deny all other access
     match /{document=**} {
       allow read, write: if false;
     }

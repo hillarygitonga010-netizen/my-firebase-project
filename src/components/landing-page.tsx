@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import {
   FlaskConical,
   BrainCircuit,
@@ -12,16 +13,31 @@ import {
   User,
   Star,
   CalendarCheck,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Logo } from "@/components/logo";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export function LandingPage() {
   const { toast } = useToast();
+  const [phone, setPhone] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  
   const hillaryProfile = PlaceHolderImages.find(
     (p) => p.id === "hillary-profile"
   );
@@ -69,11 +85,31 @@ export function LandingPage() {
     },
   ];
 
-  const handleSubscriptionClick = () => {
+  const handleSubscriptionClick = async () => {
+    if (!phone.match(/^254\d{9}$/)) {
+      toast({
+        title: "Invalid Phone Number",
+        description: "Please enter a valid number in the format 2547XXXXXXXX.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
     toast({
-      title: "Check your phone!",
-      description: "A prompt has been sent to your device. Please enter your M-Pesa PIN to complete the payment.",
+      title: "Processing Request...",
+      description: "Please login to complete your subscription.",
     });
+
+    // In a real app, you would redirect to login and then trigger payment
+    setTimeout(() => {
+        setIsLoading(false);
+        toast({
+            title: "Please Log In",
+            description: "Log in or sign up to complete your subscription.",
+            action: <Button asChild><Link href="/login">Login</Link></Button>
+        });
+    }, 2000);
   };
 
   return (
@@ -96,7 +132,7 @@ export function LandingPage() {
                 </Link>
               </Button>
               <Button asChild>
-                <Link href="/login">
+                <Link href="/signup">
                   Get Started <ChevronRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -130,7 +166,7 @@ export function LandingPage() {
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
                   <Button asChild size="lg">
-                    <Link href="/login">
+                    <Link href="/signup">
                       Start Your Free Trial
                     </Link>
                   </Button>
@@ -219,7 +255,6 @@ export function LandingPage() {
           </div>
         </section>
 
-
         <section id="pricing" className="w-full py-12 md:py-24 lg:py-32">
           <div className="container grid items-center justify-center gap-4 px-4 text-center md:px-6">
             <div className="space-y-3">
@@ -227,30 +262,53 @@ export function LandingPage() {
                 Simple, Transparent Pricing
               </h2>
               <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                Unlock unlimited access to all features. Monetization coming soon.
+                Unlock unlimited access to all features.
               </p>
             </div>
             <div className="mx-auto w-full max-w-sm">
-              <Card className="border-2 border-primary shadow-2xl shadow-primary/20">
-                <CardHeader>
-                  <CardTitle className="font-headline">Pro Plan</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4">
-                  <div className="text-4xl font-bold">
-                    Ksh 500<span className="text-lg font-normal text-muted-foreground">/month</span>
-                  </div>
-                  <ul className="grid gap-2 text-left text-muted-foreground">
-                    <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Reports</li>
-                    <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Problem Solving</li>
-                    <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Exam Predictions</li>
-                    <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Text Humanizing</li>
-                  </ul>
-                   <Button size="lg" onClick={handleSubscriptionClick}>
-                      Upgrade Now
-                    </Button>
-                  <p className="text-xs text-muted-foreground">You will be prompted on your phone to enter your M-Pesa PIN.</p>
-                </CardContent>
-              </Card>
+             <Dialog>
+                <DialogTrigger asChild>
+                    <Card className="border-2 border-primary shadow-2xl shadow-primary/20 cursor-pointer">
+                        <CardHeader>
+                        <CardTitle className="font-headline">Pro Plan</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid gap-4">
+                        <div className="text-4xl font-bold">
+                            Ksh 500<span className="text-lg font-normal text-muted-foreground">/month</span>
+                        </div>
+                        <ul className="grid gap-2 text-left text-muted-foreground">
+                            <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Reports</li>
+                            <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Problem Solving</li>
+                            <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Exam Predictions</li>
+                            <li className="flex items-center"><Star className="mr-2 h-4 w-4 text-primary" />Unlimited Text Humanizing</li>
+                        </ul>
+                        <Button size="lg">
+                            Upgrade Now
+                        </Button>
+                        <p className="text-xs text-muted-foreground">Get started by creating an account.</p>
+                        </CardContent>
+                    </Card>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                     <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 font-headline text-2xl">
+                            <Star className="text-primary"/>
+                            Subscribe to Premium
+                        </DialogTitle>
+                         <DialogDescription>
+                            To subscribe, please create an account or log in first. Then you can complete your payment.
+                         </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="sm:justify-start flex-col gap-2 pt-4">
+                        <Button asChild size="lg">
+                            <Link href="/signup">Create an Account</Link>
+                        </Button>
+                        <Button asChild size="lg" variant="outline">
+                             <Link href="/login">Log In</Link>
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+             </Dialog>
             </div>
           </div>
         </section>

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   FlaskConical,
   BrainCircuit,
@@ -12,6 +13,7 @@ import {
   Zap,
   ClipboardCheck,
   CalendarCheck,
+  Loader2,
 } from "lucide-react";
 import {
   Card,
@@ -32,6 +34,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useUser } from "@/firebase";
 
 const features = [
   {
@@ -80,18 +85,76 @@ const features = [
 
 export default function DashboardPage() {
   const { toast } = useToast();
+  const { user } = useUser();
+  const [phone, setPhone] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubscriptionClick = () => {
+  const handleSubscriptionClick = async () => {
+    if (!phone.match(/^254\d{9}$/)) {
+      toast({
+        title: "Invalid Phone Number",
+        description: "Please enter a valid number in the format 2547XXXXXXXX.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!user) {
+        toast({
+            title: "Not Authenticated",
+            description: "You must be logged in to subscribe.",
+            variant: "destructive",
+        });
+        return;
+    }
+
+    setIsLoading(true);
     toast({
-      title: "Check your phone!",
-      description: "A prompt has been sent to your device. Please enter your M-Pesa PIN to complete the payment.",
+      title: "Processing Request...",
+      description: "Please wait while we initiate the payment.",
     });
+
+    try {
+        // IMPORTANT: Replace with your actual cloud function URL
+        const functionUrl = 'https://us-central1-hilltechacademicapp.cloudfunctions.net/createStkPush';
+        
+        const response = await fetch(functionUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                phone,
+                amount: 500,
+                plan: "Pro",
+                uid: user.uid,
+            }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+             toast({
+                title: "Check your phone!",
+                description: "A prompt has been sent to your device. Please enter your M-Pesa PIN to complete the payment.",
+             });
+        } else {
+            throw new Error(data.error || 'Failed to initiate payment.');
+        }
+
+    } catch (error: any) {
+        console.error("STK Push error:", error);
+        toast({
+            title: "Payment Failed",
+            description: error.message || "Could not initiate STK push. Please try again.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-headline font-bold">Welcome back, Hillary!</h1>
+        <h1 className="text-3xl font-headline font-bold">Welcome back!</h1>
         <p className="text-muted-foreground">
           Here are your AI academic tools. Ready to get started?
         </p>
@@ -146,7 +209,7 @@ export default function DashboardPage() {
                 Unlock all features and get unlimited usage for only Ksh 500 per month.
               </DialogDescription>
             </DialogHeader>
-            <div className="py-4">
+            <div className="py-4 space-y-4">
                 <ul className="grid gap-3 text-left">
                     <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />Unlimited Lab Reports</li>
                     <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />Unlimited Problem Solving</li>
@@ -154,10 +217,14 @@ export default function DashboardPage() {
                     <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />Unlimited Text Humanizing</li>
                     <li className="flex items-center"><Zap className="mr-2 h-4 w-4 text-primary" />24/7 Priority Support</li>
                 </ul>
+                 <div className="space-y-2">
+                    <Label htmlFor="phone">M-Pesa Phone Number</Label>
+                    <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="2547XXXXXXXX" />
+                </div>
             </div>
             <DialogFooter className="sm:justify-start flex-col gap-2 pt-4">
-                <Button size="lg" className="w-full" onClick={handleSubscriptionClick}>
-                  Subscribe for Ksh 500/month
+                <Button size="lg" className="w-full" onClick={handleSubscriptionClick} disabled={isLoading}>
+                  {isLoading ? <Loader2 className="animate-spin" /> : "Subscribe for Ksh 500/month"}
                 </Button>
                 <p className="text-xs text-muted-foreground text-center">You will be prompted on your phone to enter your M-Pesa PIN.</p>
             </DialogFooter>

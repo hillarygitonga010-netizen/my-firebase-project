@@ -13,12 +13,79 @@
                     "type": "string",
                     "format": "email",
                     "description": "The user's email address."
+                },
+                "phone": {
+                    "type": "string",
+                    "description": "The user's phone number."
+                },
+                "plan": {
+                    "type": "string",
+                    "enum": ["Free", "Pro"],
+                    "description": "The user's subscription plan."
+                },
+                "isPremium": {
+                    "type": "boolean",
+                    "description": "Indicates if the user has premium access."
                 }
             },
             "required": [
                 "name",
                 "email"
             ]
+        },
+        "payment": {
+            "title": "Payment",
+            "description": "A record of an M-Pesa payment transaction.",
+            "type": "object",
+            "properties": {
+                "userId": {
+                    "type": "string",
+                    "description": "The ID of the user who made the payment."
+                },
+                "phone": {
+                    "type": "string",
+                    "description": "The phone number used for the payment."
+                },
+                "amount": {
+                    "type": "number",
+                    "description": "The amount paid."
+                },
+                "plan": {
+                    "type": "string",
+                    "description": "The subscription plan purchased."
+                },
+                "checkoutRequestID": {
+                    "type": "string",
+                    "description": "The unique ID from the Daraja STK push request."
+                },
+                "merchantRequestID": {
+                    "type": "string",
+                    "description": "The unique ID for the merchant request."
+                },
+                "status": {
+                    "type": "string",
+                    "enum": ["pending", "success", "failed"],
+                    "description": "The status of the payment."
+                },
+                "resultCode": {
+                     "type": "number",
+                     "description": "The result code from the M-Pesa callback."
+                },
+                 "resultDesc": {
+                     "type": "string",
+                     "description": "The result description from the M-Pesa callback."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The timestamp of when the payment was initiated."
+                },
+                "callbackMetadata": {
+                    "type": "object",
+                    "description": "The full callback metadata from Safaricom."
+                }
+            },
+            "required": ["userId", "phone", "amount", "checkoutRequestID", "status", "timestamp"]
         }
     },
     "auth": {
@@ -32,6 +99,12 @@
                 "$ref": "#/backend/entities/user"
             },
             "description": "A collection of all users in the application."
+        },
+        "/payments/{paymentId}": {
+            "schema": {
+                "$ref": "#/backend/entities/payment"
+            },
+            "description": "A collection of all M-Pesa payment transactions."
         }
     }
 }
