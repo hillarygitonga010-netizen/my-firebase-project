@@ -21,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Search, Star, Loader2, UserX } from "lucide-react";
+import { Search, Star, UserX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -32,7 +32,7 @@ type AppUser = {
   status?: "Active" | "Blocked";
   role?: "Admin" | "User";
   joined?: any; // Firestore Timestamp or string
-  premium?: boolean;
+  isPremium?: boolean;
 };
 
 export default function UserManagementPage() {
@@ -51,7 +51,7 @@ export default function UserManagementPage() {
     const userDocRef = doc(firestore, 'users', userId);
 
     try {
-        await updateDoc(userDocRef, { premium: isGranting });
+        await updateDoc(userDocRef, { isPremium: isGranting, plan: isGranting ? 'Pro' : 'Free' });
         toast({
             title: "Premium Access Updated",
             description: `${user.name} has been ${isGranting ? 'granted' : 'revoked from'} premium access.`,
@@ -161,7 +161,7 @@ export default function UserManagementPage() {
               {!loading && filteredUsers && filteredUsers.length > 0 && filteredUsers.map((user) => {
                 const joinedDate = user.joined?.toDate ? user.joined.toDate().toLocaleDateString() : (user.joined || 'N/A');
                 const status = user.status ?? 'Active';
-                const isPremium = user.premium ?? false;
+                const isPremium = user.isPremium ?? false;
 
                 return (
                   <TableRow key={user.id}>

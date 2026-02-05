@@ -11,31 +11,73 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useUser, useAuth, useDoc, useFirestore } from "@/firebase";
+import { doc } from 'firebase/firestore';
+import { signOut as firebaseSignOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "../ui/skeleton";
+import { Star } from "lucide-react";
 
 export function UserNav() {
-  const profileImage = PlaceHolderImages.find(p => p.id === "hillary-profile");
+  const { user, loading: userLoading } = useUser();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const router = useRouter();
   
+  const userDocRef = user ? doc(firestore, 'users', user.uid) : null;
+  const { data: userData, loading: userDataLoading } = useDoc(userDocRef);
+
+  const handleLogout = async () => {
+    await firebaseSignOut(auth);
+    router.push('/');
+  };
+
+  const loading = userLoading || userDataLoading;
+
+  if (loading) {
+    return (
+      <div className="flex items-center space-x-2">
+        <Skeleton className="h-9 w-9 rounded-full" />
+        <div className="space-y-1">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-3 w-28" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+       <Button asChild variant="outline">
+          <Link href="/login">Login</Link>
+       </Button>
+    )
+  }
+  
+  const isPremium = userData?.isPremium ?? false;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-9 w-9">
-            {profileImage && (
-              <AvatarImage src={profileImage.imageUrl} alt="Hillary Gitonga" data-ai-hint={profileImage.imageHint}/>
+            {user.photoURL && (
+              <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />
             )}
-            <AvatarFallback>HG</AvatarFallback>
+            <AvatarFallback>
+              {user.displayName?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase()}
+            </AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">Hillary Gitonga</p>
+            <p className="text-sm font-medium leading-none">{user.displayName || 'User'}</p>
             <p className="text-xs leading-none text-muted-foreground">
-              admin@hilltech.ac
+              {user.email}
             </p>
           </div>
         </DropdownMenuLabel>
@@ -53,12 +95,14 @@ export function UserNav() {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="flex justify-between">
-            <span>Daily Trials</span>
-            <Badge variant="secondary">1 left</Badge>
+            <Badge variant={isPremium ? "default" : "secondary"}>
+                <Star className="mr-1 h-3 w-3" />
+                {isPremium ? 'Premium' : 'Standard'}
+            </Badge>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/">Logout</Link>
+        <DropdownMenuItem onClick={handleLogout}>
+          Logout
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

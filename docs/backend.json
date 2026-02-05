@@ -26,6 +26,21 @@
                 "isPremium": {
                     "type": "boolean",
                     "description": "Indicates if the user has premium access."
+                },
+                "role": {
+                    "type": "string",
+                    "enum": ["Admin", "User"],
+                    "description": "The user's role."
+                },
+                "status": {
+                    "type": "string",
+                    "enum": ["Active", "Blocked"],
+                    "description": "The user's status."
+                },
+                "joined": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The timestamp of when the user joined."
                 }
             },
             "required": [
@@ -90,7 +105,7 @@
     },
     "auth": {
         "providers": [
-            "anonymous"
+            "password"
         ]
     },
     "firestore": {
