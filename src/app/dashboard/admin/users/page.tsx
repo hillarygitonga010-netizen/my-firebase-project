@@ -39,29 +39,42 @@ type AppUser = {
 // Component to show when user is not an admin
 const AccessDenied = () => (
     <div className="container mx-auto p-4 space-y-6 flex items-center justify-center min-h-[calc(100vh-200px)]">
-        <Card className="max-w-2xl w-full text-center">
-            <CardHeader>
+        <Card className="max-w-3xl w-full">
+            <CardHeader className="text-center">
                 <div className="mx-auto bg-destructive/20 rounded-full p-3 w-fit">
                     <ShieldAlert className="h-10 w-10 text-destructive" />
                 </div>
-                <CardTitle className="text-destructive">Access Denied</CardTitle>
+                <CardTitle className="text-destructive">Access Denied: Admin Role Required</CardTitle>
                 <CardDescription>
-                    You do not have the required permissions to view this page.
+                    This page is restricted to administrators. Your account does not have admin privileges.
                 </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <p>
-                    This page is restricted to administrators only. Your current account does not have admin privileges.
-                </p>
+            <CardContent className="space-y-6 text-sm">
                 <Alert>
-                    <AlertTitle>How to get Admin Access</AlertTitle>
-                    <AlertDescription className="text-left text-xs space-y-2">
+                    <AlertTitle className="font-bold">How to Get Admin Access</AlertTitle>
+                    <AlertDescription className="text-left space-y-4 pt-2">
                         <p>
-                           To gain admin access, an existing administrator must grant it to you using a secure backend function. This is done by setting a 'custom claim' on your user account.
+                           To view this page, your user account must have an 'admin' custom claim. This is a security measure to protect user data. To make yourself an admin, you need to run a secure script from your development environment.
                         </p>
-                        <p>
-                           If you are the project owner, please refer to the Firebase documentation on setting custom claims. This usually involves a one-time script or a helper Cloud Function to assign an `admin: true` claim to your user account. Once the claim is set, log out and log back in for it to take effect.
-                        </p>
+                        
+                        <div>
+                            <h4 className="font-semibold text-foreground mb-2">Step 1: Find Your User UID</h4>
+                            <p>Log into your Firebase Project Console, go to the "Authentication" section, and copy the UID for your user account.</p>
+                        </div>
+                        
+                        <div>
+                            <h4 className="font-semibold text-foreground mb-2">Step 2: Run the Admin Script</h4>
+                            <p>A script named <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> has been provided in your project's root directory.</p>
+                            <ol className="list-decimal list-inside pl-4 mt-2 space-y-1">
+                                <li>Open the <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> file and replace the placeholder UID with your own.</li>
+                                <li>Open your terminal at the project root and run <code className="bg-muted px-1 py-0.5 rounded text-xs">node setAdmin.js</code>.</li>
+                            </ol>
+                        </div>
+
+                        <div>
+                           <h4 className="font-semibold text-foreground mb-2 text-destructive">Step 3: Refresh Your Authentication Token (Crucial!)</h4>
+                            <p>After the script confirms success, you MUST <strong className="text-destructive">log out</strong> of this web application and then <strong className="text-destructive">log back in</strong>. This step is required for your new admin role to be applied.</p>
+                        </div>
                     </AlertDescription>
                 </Alert>
             </CardContent>
