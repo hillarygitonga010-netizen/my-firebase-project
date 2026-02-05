@@ -284,35 +284,65 @@ export const useTrial = functions.https.onCall(async (_, context) => {
 
 // 4. grantUpgradedTrials Callable Function
 export const grantUpgradedTrials = functions.https.onCall(async (data, context) => {
+    // 1. Authentication & Authorization
     if (context.auth?.token.admin !== true) {
+        // This is a critical security check.
         throw new functions.https.HttpsError("permission-denied", "You must be an admin to perform this action.");
     }
     
+    // 2. Input Validation
     const { uid } = data;
     if (!uid) {
-        throw new functions.https.HttpsError("invalid-argument", "The function must be called with a 'uid'.");
+        throw new functions.https.HttpsError("invalid-argument", "The function must be called with a 'uid' for the target user.");
     }
 
     const userRef = db.collection("users").doc(uid);
-    
+    const logRef = db.collection("trialLogs").doc();
+
     try {
-        await userRef.update({
-            dailyTrials: 10,
-            maxDailyTrials: 10,
+        // 3. Atomic Transaction
+        await db.runTransaction(async (transaction) => {
+            const userDoc = await transaction.get(userRef);
+
+            if (!userDoc.exists) {
+                throw new functions.https.HttpsError("not-found", "The specified user document does not exist.");
+            }
+
+            const userData = userDoc.data()!;
+            const oldValue = userData.maxDailyTrials ?? 2; // Get the user's old max trials
+
+            // Idempotency check: if already upgraded, don't do anything.
+            if (oldValue === 10) {
+                return; // Exit transaction gracefully
+            }
+            
+            // 4. Update user and create log
+            transaction.update(userRef, {
+                dailyTrials: 10,
+                maxDailyTrials: 10,
+            });
+
+            transaction.set(logRef, {
+                uid: context.auth!.uid,      // The admin performing the action
+                targetUid: uid,             // The user being upgraded
+                action: "upgrade",
+                oldValue: oldValue,         // Log the actual old max value
+                newValue: 10,
+                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            });
         });
 
-        await db.collection("trialLogs").add({
-            uid: context.auth.uid,
-            targetUid: uid,
-            action: "upgrade",
-            oldValue: 2, // Assuming they came from 2
-            newValue: 10,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        });
+        return { success: true, message: `User ${uid} has been successfully upgraded to 10 daily trials.` };
 
-        return { success: true, message: `User ${uid} has been upgraded to 10 daily trials.` };
-    } catch (error) {
-        console.error("Error granting upgraded trials:", error);
-        throw new functions.https.HttpsError("internal", "An error occurred while upgrading the user.");
+    } catch (error: any) {
+        console.error("Error in grantUpgradedTrials transaction:", error);
+        // Re-throw specific errors or a generic one
+        if (error.code && error.message.startsWith('The function must be called')) {
+             throw new functions.https.HttpsError("invalid-argument", error.message);
+        }
+        if (error instanceof functions.https.HttpsError) {
+          throw error;
+        }
+        throw new functions.https.HttpsError("internal", "An internal error occurred while attempting to upgrade user trials.");
     }
 });

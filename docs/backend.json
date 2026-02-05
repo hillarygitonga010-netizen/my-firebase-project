@@ -122,7 +122,11 @@
             "properties": {
                 "uid": {
                     "type": "string",
-                    "description": "The ID of the user performing the action."
+                    "description": "The ID of the user performing the action (e.g. the user for 'trialUsed', or the admin for 'upgrade')."
+                },
+                "targetUid": {
+                    "type": "string",
+                    "description": "The ID of the user being acted upon. Only applicable for 'upgrade' actions."
                 },
                 "action": {
                     "type": "string",
