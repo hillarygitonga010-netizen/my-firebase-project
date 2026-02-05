@@ -32,10 +32,12 @@ const getAccessToken = async (consumerKey: string, consumerSecret: string) => {
       },
     });
     return response.data.access_token;
-  } catch (error) {
-    console.error("Error getting access token:", error);
-    // Use a standard Error for onRequest functions
-    throw new Error("Could not get M-Pesa access token.");
+  } catch (error: any) {
+    console.error("Error getting M-Pesa access token. This is often caused by the Firebase project being on the 'Spark' (free) plan, which blocks outbound network requests. Please upgrade to the 'Blaze' (pay-as-you-go) plan to enable this functionality.", error.message);
+    if (error.response) {
+        console.error("Safaricom API Error Response:", JSON.stringify(error.response.data, null, 2));
+    }
+    throw new Error("Could not get M-Pesa access token. Check function logs for details.");
   }
 };
 
@@ -70,6 +72,7 @@ export const createStkPush = functions.https.onRequest((req, res) => {
 
     // This should be your publically accessible callback URL
     const callbackUrl = `https://us-central1-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/stkCallback`;
+    console.log("Using Callback URL:", callbackUrl);
 
     try {
       const accessToken = await getAccessToken(consumerKey, consumerSecret);
@@ -114,8 +117,11 @@ export const createStkPush = functions.https.onRequest((req, res) => {
       }
 
     } catch (error: any) {
-      console.error("STK Push failed:", error.response ? error.response.data : error.message);
-      res.status(500).json({error: "Failed to initiate STK push."});
+      console.error("STK Push failed:", error.message);
+      if (error.response) {
+          console.error("Safaricom API Error Response:", JSON.stringify(error.response.data, null, 2));
+      }
+      res.status(500).json({error: `Failed to initiate STK push. Reason: ${error.message}`});
     }
   });
 });
