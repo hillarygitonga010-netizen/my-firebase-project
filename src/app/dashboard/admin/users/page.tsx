@@ -55,7 +55,7 @@ const AccessDenied = () => (
             <CardContent className="space-y-6 text-sm">
                 <Alert>
                     <AlertTitle className="font-bold">How to Grant Yourself Admin Access</AlertTitle>
-                    <AlertDescription asChild>
+                    <AlertDescription>
                         <div className="text-left space-y-4 pt-2">
                             <p>
                                 To view this page, your user account needs an 'admin' flag. This is a secure process that must be done from your development machine. Please follow these steps precisely.
