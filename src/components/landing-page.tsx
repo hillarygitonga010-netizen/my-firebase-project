@@ -148,6 +148,7 @@ export function LandingPage() {
               alt={heroBg.description}
               data-ai-hint={heroBg.imageHint}
               fill
+              priority
               className="absolute inset-0 -z-10 object-cover opacity-10"
             />
           )}
