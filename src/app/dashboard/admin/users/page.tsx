@@ -49,16 +49,16 @@ const AccessDenied = () => (
                 </div>
                 <CardTitle className="text-destructive">Access Denied: Admin Role Required</CardTitle>
                 <CardDescription>
-                    This page is restricted to administrators. Your account does not currently have admin privileges.
+                    This page is restricted to administrators. Your account does not have the required permissions.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 text-sm">
                 <Alert>
-                    <AlertTitle className="font-bold">How to Grant Yourself Admin Access</AlertTitle>
+                    <AlertTitle className="font-bold">How to Grant Admin Access</AlertTitle>
                     <AlertDescription>
                         <div className="text-left space-y-4 pt-2">
                             <p>
-                                To view this page, your user account needs an 'admin' flag. This is a secure process that must be done from your development machine. Please follow these steps precisely.
+                                To view this page, your user account needs an `admin: true` custom claim in Firebase Authentication. This is a secure process that must be done from a trusted server environment or via a one-time script.
                             </p>
                             
                             <div className="p-4 bg-muted/50 rounded-md border border-dashed">
@@ -66,8 +66,8 @@ const AccessDenied = () => (
                                 <ol className="list-decimal list-inside pl-4 space-y-1">
                                     <li>Go to your <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" className="underline font-medium">Firebase Project Console</a>.</li>
                                     <li>Navigate to Project settings &rarr; Service accounts.</li>
-                                    <li>Click <strong>Generate new private key</strong> and download the JSON file.</li>
-                                    <li>Move the downloaded file to the root of this project and rename it to `serviceAccountKey.json`.</li>
+                                    <li>Click <strong>Generate new private key</strong> and save the JSON file.</li>
+                                    <li>Move this file to the root of your project and rename it to `serviceAccountKey.json`.</li>
                                 </ol>
                             </div>
                             
@@ -75,15 +75,15 @@ const AccessDenied = () => (
                                 <h4 className="font-semibold text-foreground mb-2">Step 2: Configure and Run the Admin Script</h4>
                                 <p>A script named <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> has been provided in your project's root directory.</p>
                                 <ol className="list-decimal list-inside pl-4 mt-2 space-y-1">
-                                    <li>Open the <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> file and replace the placeholder email with your own admin email address.</li>
+                                    <li>Open the <code className="bg-muted px-1 py-0.5 rounded text-xs">setAdmin.js</code> file and ensure your email is set in the `ADMIN_EMAIL` variable.</li>
                                     <li>Open your terminal at the project root and run the command: <code className="bg-muted px-1 py-0.5 rounded text-xs">node setAdmin.js</code>.</li>
                                     <li>Look for the ✅ success message in your terminal.</li>
                                 </ol>
                             </div>
 
                             <div className="p-4 bg-primary/10 rounded-md border border-primary/50">
-                               <h4 className="font-semibold text-primary mb-2">Step 3: Refresh Your Authentication (Crucial!)</h4>
-                                <p>After the script confirms success, you MUST <strong className="text-primary">log out</strong> of this web application and then <strong className="text-primary">log back in</strong>. This step is required for your new admin role to be applied to your session.</p>
+                               <h4 className="font-semibold text-primary mb-2">Step 3: Refresh Your Session (Crucial!)</h4>
+                                <p>After the script confirms success, you MUST <strong className="text-primary">log out</strong> of this web application and then <strong className="text-primary">log back in</strong>. This step is required for Firebase to issue a new ID token containing your admin claim, granting you access.</p>
                             </div>
                         </div>
                     </AlertDescription>
@@ -128,43 +128,71 @@ export default function UserManagementPage() {
   const usersCollection = isAdmin ? collection(firestore, 'users') : null;
   const { data: users, loading: usersLoading } = useCollection(usersCollection);
 
-  const handleAction = async (userId: string, action: 'grantTrials' | 'toggleBlock', currentStatus?: string) => {
-    if (!isAdmin) return;
-    setActionLoading(prev => ({...prev, [userId]: true}));
+ const handleAction = async (userId: string, action: 'grantTrials' | 'toggleBlock', currentStatus?: string) => {
+    if (!isAdmin) {
+      toast({
+        variant: "destructive",
+        title: "Permission Denied",
+        description: "You do not have permission to perform this action.",
+      });
+      return;
+    }
+
+    setActionLoading(prev => ({ ...prev, [userId]: true }));
 
     let callableFn;
     let payload: any;
-    let toastMessage = "";
 
     if (action === 'grantTrials') {
-      callableFn = httpsCallable(functions, 'grantUpgradedTrials');
-      payload = { uid: userId };
-      toastMessage = "Upgrading trials...";
-    } else { // toggleBlock
-      const isBlocking = currentStatus === 'Active';
-      const newStatus = isBlocking ? 'Blocked' : 'Active';
-      callableFn = httpsCallable(functions, 'toggleUserBlock');
-      payload = { targetUid: userId, newStatus };
-      toastMessage = `${isBlocking ? 'Blocking' : 'Unblocking'} user...`;
+        callableFn = httpsCallable(functions, 'grantUpgradedTrials');
+        payload = { uid: userId };
+    } else {
+        const isBlocking = currentStatus === 'Active';
+        const newStatus = isBlocking ? 'Blocked' : 'Active';
+        callableFn = httpsCallable(functions, 'toggleUserBlock');
+        payload = { targetUid: userId, newStatus };
     }
 
-    toast({ title: toastMessage, description: "Please wait a moment." });
+    toast({ title: "Processing Action...", description: "Please wait a moment." });
 
     try {
         const result = await callableFn(payload);
         toast({
             title: "Success",
             description: (result.data as any).message,
-            variant: action === 'toggleBlock' && currentStatus === 'Active' ? 'destructive' : 'default',
         });
-    } catch (e: any) {
+    } catch (error: any) {
+        console.error("Firebase Function Error:", error);
+        let description = "An unknown error occurred. Please try again.";
+
+        switch (error.code) {
+            case 'permission-denied':
+                description = "You do not have permission to perform this action.";
+                break;
+            case 'unauthenticated':
+                description = "Authentication error. Please log in again.";
+                break;
+            case 'invalid-argument':
+                 description = `Invalid input: ${error.message}`;
+                 break;
+            case 'not-found':
+                description = `User not found. They may have been deleted.`;
+                break;
+            case 'internal':
+                description = "An internal server error occurred. Please refresh and try again. If the problem persists, check the function logs.";
+                break;
+            default:
+                description = error.message;
+                break;
+        }
+
         toast({
             variant: "destructive",
             title: "Action Failed",
-            description: e.message || "Could not complete the action.",
+            description: description,
         });
     } finally {
-        setActionLoading(prev => ({...prev, [userId]: false}));
+        setActionLoading(prev => ({ ...prev, [userId]: false }));
     }
   };
   
@@ -233,18 +261,19 @@ export default function UserManagementPage() {
             </TableHeader>
             <TableBody>
               {usersLoading && renderLoadingState()}
-              {!usersLoading && filteredUsers?.map((user) => {
-                const joinedDate = user.joined?.toDate ? user.joined.toDate().toLocaleDateString() : (user.joined || 'N/A');
-                const status = user.status ?? 'Active';
-                const dailyTrials = user.dailyTrials ?? 0;
-                const maxDailyTrials = user.maxDailyTrials ?? 2;
-                const isLoading = actionLoading[user.id];
+              {!usersLoading && filteredUsers?.map((userDoc) => {
+                const joinedDate = userDoc.joined?.toDate ? userDoc.joined.toDate().toLocaleDateString() : (userDoc.joined || 'N/A');
+                const status = userDoc.status ?? 'Active';
+                const dailyTrials = userDoc.dailyTrials ?? 0;
+                const maxDailyTrials = userDoc.maxDailyTrials ?? 2;
+                const isLoading = actionLoading[userDoc.id];
+                const isCurrentUser = userDoc.id === user?.uid;
 
                 return (
-                  <TableRow key={user.id}>
+                  <TableRow key={userDoc.id} className={isCurrentUser ? 'bg-primary/5' : ''}>
                     <TableCell>
-                      <div className="font-medium">{user.name}</div>
-                      <div className="text-sm text-muted-foreground">{user.email}</div>
+                      <div className="font-medium">{userDoc.name}</div>
+                      <div className="text-sm text-muted-foreground">{userDoc.email}</div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <Badge variant={status === "Active" ? "secondary" : "destructive"}>{status}</Badge>
@@ -258,16 +287,17 @@ export default function UserManagementPage() {
                          <Button 
                            variant="outline" 
                            size="sm" 
-                           onClick={() => handleAction(user.id, 'grantTrials')}
+                           onClick={() => handleAction(userDoc.id, 'grantTrials')}
                            disabled={isLoading || maxDailyTrials > 2}
                          >
                            {isLoading ? <Loader2 className="animate-spin" /> : 'Grant Trials'}
                          </Button>
                          <Button 
-                           variant="destructive" 
+                           variant={status === 'Active' ? 'destructive' : 'secondary'}
                            size="sm" 
-                           onClick={() => handleAction(user.id, 'toggleBlock', status)}
-                           disabled={isLoading}
+                           onClick={() => handleAction(userDoc.id, 'toggleBlock', status)}
+                           disabled={isLoading || isCurrentUser}
+                           title={isCurrentUser ? "Admins cannot block themselves" : ""}
                          >
                             {isLoading ? <Loader2 className="animate-spin" /> : (status === 'Active' ? 'Block' : 'Unblock')}
                          </Button>
