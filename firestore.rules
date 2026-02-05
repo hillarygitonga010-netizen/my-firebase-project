@@ -72,10 +72,5 @@ service cloud.firestore {
         // Client-side writes are completely disallowed. Only backend can write.
         allow write: if false;
     }
-
-    // Default deny all other access
-    match /{document=**} {
-      allow read, write: if false;
-    }
   }
 }
