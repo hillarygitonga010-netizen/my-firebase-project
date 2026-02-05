@@ -284,16 +284,22 @@ export const useTrial = functions.https.onCall(async (_, context) => {
 
 // 4. grantUpgradedTrials Callable Function
 export const grantUpgradedTrials = functions.https.onCall(async (data, context) => {
-    // 1. Authentication & Authorization
-    if (context.auth?.token.admin !== true) {
-        // This is a critical security check.
-        throw new functions.https.HttpsError("permission-denied", "You must be an admin to perform this action.");
+    // 1. Authentication & Authorization check.
+    // Ensure the user is authenticated and has the 'admin' custom claim.
+    if (!context.auth || context.auth.token.admin !== true) {
+        throw new functions.https.HttpsError(
+            "permission-denied",
+            "You must be an admin to perform this action."
+        );
     }
     
     // 2. Input Validation
     const { uid } = data;
     if (!uid) {
-        throw new functions.https.HttpsError("invalid-argument", "The function must be called with a 'uid' for the target user.");
+        throw new functions.https.HttpsError(
+            "invalid-argument",
+            "The function must be called with a 'uid' for the target user."
+        );
     }
 
     const userRef = db.collection("users").doc(uid);
@@ -305,18 +311,19 @@ export const grantUpgradedTrials = functions.https.onCall(async (data, context) 
             const userDoc = await transaction.get(userRef);
 
             if (!userDoc.exists) {
+                // This will be caught and re-thrown by the outer catch block.
                 throw new functions.https.HttpsError("not-found", "The specified user document does not exist.");
             }
 
             const userData = userDoc.data()!;
-            const oldValue = userData.maxDailyTrials ?? 2; // Get the user's old max trials
+            const oldValue = userData.maxDailyTrials ?? 2;
 
             // Idempotency check: if already upgraded, don't do anything.
             if (oldValue === 10) {
-                return; // Exit transaction gracefully
+                return; // Exit transaction gracefully, no changes needed.
             }
             
-            // 4. Update user and create log
+            // 4. Update user document and create an audit log entry.
             transaction.update(userRef, {
                 dailyTrials: 10,
                 maxDailyTrials: 10,
@@ -326,23 +333,25 @@ export const grantUpgradedTrials = functions.https.onCall(async (data, context) 
                 uid: context.auth!.uid,      // The admin performing the action
                 targetUid: uid,             // The user being upgraded
                 action: "upgrade",
-                oldValue: oldValue,         // Log the actual old max value
+                oldValue: oldValue,
                 newValue: 10,
                 timestamp: admin.firestore.FieldValue.serverTimestamp(),
             });
         });
 
+        console.log(`Successfully upgraded user ${uid} to 10 trials.`);
         return { success: true, message: `User ${uid} has been successfully upgraded to 10 daily trials.` };
 
     } catch (error: any) {
-        console.error("Error in grantUpgradedTrials transaction:", error);
-        // Re-throw specific errors or a generic one
-        if (error.code && error.message.startsWith('The function must be called')) {
-             throw new functions.https.HttpsError("invalid-argument", error.message);
-        }
+        console.error(`Error in grantUpgradedTrials for user ${uid}:`, error);
+        
+        // If the error is an HttpsError we threw intentionally (e.g., 'not-found'), re-throw it.
         if (error instanceof functions.https.HttpsError) {
           throw error;
         }
-        throw new functions.https.HttpsError("internal", "An internal error occurred while attempting to upgrade user trials.");
+
+        // For any other unexpected errors, log them and throw a generic 'internal' error.
+        // This prevents leaking implementation details to the client.
+        throw new functions.https.HttpsError("internal", "An unexpected error occurred while upgrading user trials. Please check the function logs for details.");
     }
 });
