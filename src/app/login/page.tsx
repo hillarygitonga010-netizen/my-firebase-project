@@ -39,11 +39,21 @@ export default function LoginPage() {
       router.push("/dashboard");
     } catch (error: any) {
       console.error("Login error:", error);
-      toast({
-        title: "Login Failed",
-        description: error.message || "An unknown error occurred.",
-        variant: "destructive",
-      });
+      
+      // Check for the custom error message from our blocking function
+      if (error.message && error.message.includes("Your account has been blocked")) {
+        toast({
+            title: "Login Failed",
+            description: "Your account has been blocked by an administrator. Please contact support.",
+            variant: "destructive",
+        });
+      } else {
+        toast({
+            title: "Login Failed",
+            description: error.message || "An unknown error occurred.",
+            variant: "destructive",
+        });
+      }
     } finally {
       setIsLoading(false);
     }

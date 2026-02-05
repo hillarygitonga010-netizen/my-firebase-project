@@ -18,7 +18,7 @@ service cloud.firestore {
 
     // Prevents a regular user from modifying protected fields on their own profile.
     function isChangingProtectedFields() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isPremium', 'dailyTrials', 'maxDailyTrials']);
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isPremium', 'dailyTrials', 'maxDailyTrials', 'status']);
     }
     
     // USER MANAGEMENT RULES
@@ -62,6 +62,14 @@ service cloud.firestore {
         // Only admins can read trial logs for auditing.
         allow read, list: if isAdmin();
         // Client-side writes are completely disallowed. Only backend functions can create logs.
+        allow write: if false;
+    }
+    
+    // BLOCK LOG RULES
+    match /blockLogs/{logId} {
+        // Only admins can read logs for auditing.
+        allow read, list: if isAdmin();
+        // Client-side writes are completely disallowed. Only backend can write.
         allow write: if false;
     }
 

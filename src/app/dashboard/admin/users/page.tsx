@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { collection, doc, updateDoc } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { useCollection, useFirestore, useUser } from "@/firebase";
+import { collection } from "firebase/firestore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Search, Star, UserX, ShieldAlert, Loader2, Zap } from "lucide-react";
+import { Search, ShieldAlert, Loader2, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -98,10 +98,12 @@ export default function UserManagementPage() {
   const { user, loading: userLoading } = useUser();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
+  const [actionLoading, setActionLoading] = useState<Record<string, boolean>>({});
 
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
   const firestore = useFirestore();
+  const functions = getFunctions();
 
   // Check for admin claim
   useEffect(() => {
@@ -109,12 +111,7 @@ export default function UserManagementPage() {
       setIsCheckingAdmin(true);
       user.getIdTokenResult()
         .then((idTokenResult) => {
-          // Confirm the user is an admin.
-          if (idTokenResult.claims.admin === true) {
-            setIsAdmin(true);
-          } else {
-            setIsAdmin(false);
-          }
+          setIsAdmin(idTokenResult.claims.admin === true);
         })
         .catch(() => {
             setIsAdmin(false);
@@ -123,64 +120,51 @@ export default function UserManagementPage() {
             setIsCheckingAdmin(false);
         });
     } else if (!userLoading) {
-      // If there's no user and we're not loading, they are not an admin.
       setIsAdmin(false);
       setIsCheckingAdmin(false);
     }
   }, [user, userLoading]);
 
-  // The query is only created if the user is an admin. Otherwise, it's null.
   const usersCollection = isAdmin ? collection(firestore, 'users') : null;
-  // The useCollection hook will not run if the query is null.
   const { data: users, loading: usersLoading } = useCollection(usersCollection);
 
-  const handleGrantUpgradedTrials = async (userId: string) => {
+  const handleAction = async (userId: string, action: 'grantTrials' | 'toggleBlock', currentStatus?: string) => {
     if (!isAdmin) return;
-    
-    const grantUpgradedTrialsFn = httpsCallable(getFunctions(), 'grantUpgradedTrials');
-    
-    toast({
-        title: "Upgrading Trials...",
-        description: "Please wait a moment.",
-    });
+    setActionLoading(prev => ({...prev, [userId]: true}));
+
+    let callableFn;
+    let payload: any;
+    let toastMessage = "";
+
+    if (action === 'grantTrials') {
+      callableFn = httpsCallable(functions, 'grantUpgradedTrials');
+      payload = { uid: userId };
+      toastMessage = "Upgrading trials...";
+    } else { // toggleBlock
+      const isBlocking = currentStatus === 'Active';
+      const newStatus = isBlocking ? 'Blocked' : 'Active';
+      callableFn = httpsCallable(functions, 'toggleUserBlock');
+      payload = { targetUid: userId, newStatus };
+      toastMessage = `${isBlocking ? 'Blocking' : 'Unblocking'} user...`;
+    }
+
+    toast({ title: toastMessage, description: "Please wait a moment." });
 
     try {
-        const result = await grantUpgradedTrialsFn({ uid: userId });
+        const result = await callableFn(payload);
         toast({
             title: "Success",
             description: (result.data as any).message,
+            variant: action === 'toggleBlock' && currentStatus === 'Active' ? 'destructive' : 'default',
         });
     } catch (e: any) {
         toast({
             variant: "destructive",
-            title: "Upgrade Failed",
-            description: e.message || "Could not upgrade user trials.",
+            title: "Action Failed",
+            description: e.message || "Could not complete the action.",
         });
-    }
-  };
-
-  const handleToggleBlock = async (userId: string, currentStatus: string) => {
-    if (!isAdmin) return;
-    const userToUpdate = users?.find((u) => u.id === userId) as AppUser | undefined;
-    if (!userToUpdate) return;
-    
-    const isBlocking = currentStatus === 'Active';
-    const newStatus = isBlocking ? 'Blocked' : 'Active';
-    const userDocRef = doc(firestore, 'users', userId);
-
-    try {
-        await updateDoc(userDocRef, { status: newStatus });
-        toast({
-            title: `User ${isBlocking ? 'Blocked' : 'Unblocked'}`,
-            description: `${userToUpdate.name} has been successfully ${isBlocking ? 'blocked' : 'unblocked'}.`,
-            variant: isBlocking ? 'destructive' : 'default',
-          });
-    } catch (e: any) {
-        toast({
-            variant: "destructive",
-            title: "Update Failed",
-            description: e.message || "Could not update user status.",
-        });
+    } finally {
+        setActionLoading(prev => ({...prev, [userId]: false}));
     }
   };
   
@@ -192,32 +176,18 @@ export default function UserManagementPage() {
   const renderLoadingState = () => (
     [...Array(4)].map((_, i) => (
         <TableRow key={i}>
-            <TableCell>
-                <Skeleton className="h-5 w-24 mb-2" />
-                <Skeleton className="h-4 w-32" />
-            </TableCell>
-            <TableCell className="hidden sm:table-cell">
-                <Skeleton className="h-6 w-16" />
-            </TableCell>
-            <TableCell className="hidden md:table-cell">
-                <Skeleton className="h-5 w-20" />
-            </TableCell>
-            <TableCell>
-                 <Skeleton className="h-5 w-20" />
-            </TableCell>
-            <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-2">
-                    <Skeleton className="h-8 w-20" />
-                    <Skeleton className="h-8 w-20" />
-                </div>
-            </TableCell>
+            <TableCell><Skeleton className="h-5 w-24 mb-2" /><Skeleton className="h-4 w-32" /></TableCell>
+            <TableCell className="hidden sm:table-cell"><Skeleton className="h-6 w-16" /></TableCell>
+            <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+            <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-20" /></TableCell>
+            <TableCell className="text-right"><div className="flex items-center justify-end gap-2"><Skeleton className="h-8 w-20" /><Skeleton className="h-8 w-20" /></div></TableCell>
         </TableRow>
     ))
   );
 
   if (isCheckingAdmin || userLoading) {
       return (
-        <div className="container mx-auto p-4 space-y-6 flex items-center justify-center min-h-[calc(100vh-200px)]">
+        <div className="container mx-auto p-4 flex items-center justify-center min-h-[calc(100vh-200px)]">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
         </div>
       )
@@ -232,16 +202,14 @@ export default function UserManagementPage() {
       <div className="text-center">
         <h1 className="text-3xl font-headline font-bold">User Management</h1>
         <p className="text-muted-foreground">
-          View, manage, and grant premium access to application users.
+          View, manage, block, and grant premium access to application users.
         </p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>All Users</CardTitle>
-          <CardDescription>
-            A list of all users in your application. Grant or revoke premium status manually.
-          </CardDescription>
+          <CardDescription>A list of all users in your application.</CardDescription>
           <div className="relative pt-2">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input 
@@ -265,12 +233,12 @@ export default function UserManagementPage() {
             </TableHeader>
             <TableBody>
               {usersLoading && renderLoadingState()}
-              {!usersLoading && filteredUsers && filteredUsers.length > 0 && filteredUsers.map((user) => {
+              {!usersLoading && filteredUsers?.map((user) => {
                 const joinedDate = user.joined?.toDate ? user.joined.toDate().toLocaleDateString() : (user.joined || 'N/A');
                 const status = user.status ?? 'Active';
-                const isPremium = user.isPremium ?? false;
                 const dailyTrials = user.dailyTrials ?? 0;
                 const maxDailyTrials = user.maxDailyTrials ?? 2;
+                const isLoading = actionLoading[user.id];
 
                 return (
                   <TableRow key={user.id}>
@@ -279,15 +247,10 @@ export default function UserManagementPage() {
                       <div className="text-sm text-muted-foreground">{user.email}</div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
-                      <Badge variant={status === "Active" ? "secondary" : "destructive"}>
-                        {status}
-                      </Badge>
+                      <Badge variant={status === "Active" ? "secondary" : "destructive"}>{status}</Badge>
                     </TableCell>
                     <TableCell>
-                       <Badge variant={isPremium || maxDailyTrials > 2 ? "default" : "outline"}>
-                          <Zap className="mr-1 h-3 w-3" />
-                          {dailyTrials} / {maxDailyTrials}
-                      </Badge>
+                       <Badge variant={maxDailyTrials > 2 ? "default" : "outline"}><Zap className="mr-1 h-3 w-3" />{dailyTrials} / {maxDailyTrials}</Badge>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{joinedDate}</TableCell>
                     <TableCell className="text-right">
@@ -295,32 +258,24 @@ export default function UserManagementPage() {
                          <Button 
                            variant="outline" 
                            size="sm" 
-                           onClick={() => handleGrantUpgradedTrials(user.id)}
-                           disabled={maxDailyTrials > 2}
+                           onClick={() => handleAction(user.id, 'grantTrials')}
+                           disabled={isLoading || maxDailyTrials > 2}
                          >
-                           Grant Trials
+                           {isLoading ? <Loader2 className="animate-spin" /> : 'Grant Trials'}
                          </Button>
                          <Button 
                            variant="destructive" 
                            size="sm" 
-                           onClick={() => handleToggleBlock(user.id, status)}
+                           onClick={() => handleAction(user.id, 'toggleBlock', status)}
+                           disabled={isLoading}
                          >
-                           {status === 'Active' ? 'Block' : 'Unblock'}
+                            {isLoading ? <Loader2 className="animate-spin" /> : (status === 'Active' ? 'Block' : 'Unblock')}
                          </Button>
                       </div>
                     </TableCell>
                   </TableRow>
                 )
               })}
-              {!usersLoading && (!filteredUsers || filteredUsers.length === 0) && (
-                <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
-                        <UserX className="mx-auto h-8 w-8 text-muted-foreground" />
-                        <p className="mt-2 text-muted-foreground">No users found.</p>
-                        <p className="text-sm text-muted-foreground">As users sign up, they will appear here.</p>
-                    </TableCell>
-                </TableRow>
-              )}
             </TableBody>
           </Table>
         </CardContent>

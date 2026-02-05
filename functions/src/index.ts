@@ -284,8 +284,7 @@ export const useTrial = functions.https.onCall(async (_, context) => {
 
 // 4. grantUpgradedTrials Callable Function
 export const grantUpgradedTrials = functions.https.onCall(async (data, context) => {
-    // 1. Authentication & Authorization check.
-    // Ensure the user is authenticated and has the 'admin' custom claim.
+    // 1. Authentication & Authorization check
     if (!context.auth || context.auth.token.admin !== true) {
         throw new functions.https.HttpsError(
             "permission-denied",
@@ -303,24 +302,22 @@ export const grantUpgradedTrials = functions.https.onCall(async (data, context) 
     }
 
     const userRef = db.collection("users").doc(uid);
-    const logRef = db.collection("trialLogs").doc();
-
+    
     try {
-        // 3. Atomic Transaction
         await db.runTransaction(async (transaction) => {
             const userDoc = await transaction.get(userRef);
 
             if (!userDoc.exists) {
-                // This will be caught and re-thrown by the outer catch block.
                 throw new functions.https.HttpsError("not-found", "The specified user document does not exist.");
             }
 
             const userData = userDoc.data()!;
             const oldValue = userData.maxDailyTrials ?? 2;
-
-            // Idempotency check: if already upgraded, don't do anything.
+            
+            // Idempotency: if already upgraded, do nothing.
             if (oldValue === 10) {
-                return; // Exit transaction gracefully, no changes needed.
+                console.log(`User ${uid} is already upgraded. No action taken.`);
+                return; 
             }
             
             // 4. Update user document and create an audit log entry.
@@ -329,6 +326,7 @@ export const grantUpgradedTrials = functions.https.onCall(async (data, context) 
                 maxDailyTrials: 10,
             });
 
+            const logRef = db.collection("trialLogs").doc();
             transaction.set(logRef, {
                 uid: context.auth!.uid,      // The admin performing the action
                 targetUid: uid,             // The user being upgraded
@@ -345,13 +343,88 @@ export const grantUpgradedTrials = functions.https.onCall(async (data, context) 
     } catch (error: any) {
         console.error(`Error in grantUpgradedTrials for user ${uid}:`, error);
         
-        // If the error is an HttpsError we threw intentionally (e.g., 'not-found'), re-throw it.
         if (error instanceof functions.https.HttpsError) {
           throw error;
         }
 
-        // For any other unexpected errors, log them and throw a generic 'internal' error.
-        // This prevents leaking implementation details to the client.
-        throw new functions.https.HttpsError("internal", "An unexpected error occurred while upgrading user trials. Please check the function logs for details.");
+        throw new functions.https.HttpsError("internal", "An unexpected error occurred while upgrading trials. Check function logs.");
+    }
+});
+
+
+// 5. beforeUserSignIn Auth Blocking Function
+export const beforeUserSignIn = functions.auth.user().beforeSignIn(async (user) => {
+  const userRef = db.collection("users").doc(user.uid);
+  
+  try {
+    const userDoc = await userRef.get();
+    
+    if (userDoc.exists && userDoc.data()?.status === "Blocked") {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "Your account has been blocked by an administrator. Please contact support."
+      );
+    }
+    return; // Allow login
+  } catch (error: any) {
+    if (error instanceof functions.https.HttpsError) {
+      throw error;
+    }
+    console.error(`Error checking user status for ${user.uid}:`, error);
+    throw new functions.https.HttpsError(
+      "internal",
+      "An unexpected error occurred during login. Please try again."
+    );
+  }
+});
+
+
+// 6. toggleUserBlock Callable Function
+export const toggleUserBlock = functions.https.onCall(async (data, context) => {
+    // Authentication & Authorization
+    if (!context.auth || context.auth.token.admin !== true) {
+        throw new functions.https.HttpsError(
+            "permission-denied",
+            "You must be an admin to perform this action."
+        );
+    }
+
+    // Input Validation
+    const { targetUid, newStatus } = data;
+    if (!targetUid || (newStatus !== 'Blocked' && newStatus !== 'Active')) {
+        throw new functions.https.HttpsError(
+            "invalid-argument",
+            "The function must be called with a 'targetUid' and a 'newStatus' of 'Blocked' or 'Active'."
+        );
+    }
+
+    const userRef = db.collection("users").doc(targetUid);
+    const logRef = db.collection("blockLogs").doc();
+    const adminUid = context.auth.uid;
+    const action = newStatus === 'Blocked' ? 'blocked' : 'unblocked';
+
+    try {
+        await userRef.update({ status: newStatus });
+        console.log(`User ${targetUid} status updated to ${newStatus}.`);
+
+        // If blocking, also revoke refresh tokens to invalidate current sessions
+        if (newStatus === 'Blocked') {
+            await admin.auth().revokeRefreshTokens(targetUid);
+            console.log(`Refresh tokens revoked for user ${targetUid}.`);
+        }
+        
+        // Audit Log
+        await logRef.set({
+            uid: targetUid,
+            action: action,
+            adminUid: adminUid,
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        
+        return { success: true, message: `User has been successfully ${action}.` };
+
+    } catch (error: any) {
+        console.error(`Error in toggleUserBlock for user ${targetUid} by admin ${adminUid}:`, error);
+        throw new functions.https.HttpsError("internal", "An unexpected error occurred. Please check the function logs.");
     }
 });

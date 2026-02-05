@@ -148,6 +148,32 @@
                 }
             },
             "required": ["uid", "action", "timestamp"]
+        },
+        "blockLog": {
+            "title": "Block Log",
+            "description": "An audit log entry for a user being blocked or unblocked by an admin.",
+            "type": "object",
+            "properties": {
+                "uid": {
+                    "type": "string",
+                    "description": "The ID of the user who was blocked or unblocked."
+                },
+                "action": {
+                    "type": "string",
+                    "enum": ["blocked", "unblocked"],
+                    "description": "The action performed by the admin."
+                },
+                "adminUid": {
+                    "type": "string",
+                    "description": "The ID of the admin who performed the action."
+                },
+                "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The timestamp of the action."
+                }
+            },
+            "required": ["uid", "action", "adminUid", "timestamp"]
         }
     },
     "auth": {
@@ -173,6 +199,12 @@
                 "$ref": "#/backend/entities/trialLog"
             },
             "description": "A collection of logs for trial usage and upgrades."
+        },
+        "/blockLogs/{logId}": {
+            "schema": {
+                "$ref": "#/backend/entities/blockLog"
+            },
+            "description": "A collection of logs for user blocking and unblocking actions."
         }
     }
 }
