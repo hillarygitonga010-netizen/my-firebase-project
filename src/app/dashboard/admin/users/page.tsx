@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { collection, doc, updateDoc } from "firebase/firestore";
-import { useCollection, useFirestore } from "@/firebase";
+import { useCollection, useFirestore, useUser } from "@/firebase";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,9 +21,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Search, Star, UserX } from "lucide-react";
+import { Search, Star, UserX, ShieldAlert, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 type AppUser = {
   id: string;
@@ -35,17 +36,84 @@ type AppUser = {
   isPremium?: boolean;
 };
 
+// Component to show when user is not an admin
+const AccessDenied = () => (
+    <div className="container mx-auto p-4 space-y-6 flex items-center justify-center min-h-[calc(100vh-200px)]">
+        <Card className="max-w-2xl w-full text-center">
+            <CardHeader>
+                <div className="mx-auto bg-destructive/20 rounded-full p-3 w-fit">
+                    <ShieldAlert className="h-10 w-10 text-destructive" />
+                </div>
+                <CardTitle className="text-destructive">Access Denied</CardTitle>
+                <CardDescription>
+                    You do not have the required permissions to view this page.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <p>
+                    This page is restricted to administrators only. Your current account does not have admin privileges.
+                </p>
+                <Alert>
+                    <AlertTitle>How to get Admin Access</AlertTitle>
+                    <AlertDescription className="text-left text-xs space-y-2">
+                        <p>
+                           To gain admin access, an existing administrator must grant it to you using a secure backend function. This is done by setting a 'custom claim' on your user account.
+                        </p>
+                        <p>
+                           If you are the project owner, please refer to the Firebase documentation on setting custom claims. This usually involves a one-time script or a helper Cloud Function to assign an `admin: true` claim to your user account. Once the claim is set, log out and log back in for it to take effect.
+                        </p>
+                    </AlertDescription>
+                </Alert>
+            </CardContent>
+        </Card>
+    </div>
+);
+
+
 export default function UserManagementPage() {
+  const { user, loading: userLoading } = useUser();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
+
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
   const firestore = useFirestore();
 
-  const usersCollection = collection(firestore, 'users');
-  const { data: users, loading } = useCollection(usersCollection);
+  // Check for admin claim
+  useEffect(() => {
+    if (user) {
+      setIsCheckingAdmin(true);
+      user.getIdTokenResult()
+        .then((idTokenResult) => {
+          // Confirm the user is an admin.
+          if (idTokenResult.claims.admin === true) {
+            setIsAdmin(true);
+          } else {
+            setIsAdmin(false);
+          }
+        })
+        .catch(() => {
+            setIsAdmin(false);
+        })
+        .finally(() => {
+            setIsCheckingAdmin(false);
+        });
+    } else if (!userLoading) {
+      // If there's no user and we're not loading, they are not an admin.
+      setIsAdmin(false);
+      setIsCheckingAdmin(false);
+    }
+  }, [user, userLoading]);
+
+  // The query is only created if the user is an admin. Otherwise, it's null.
+  const usersCollection = isAdmin ? collection(firestore, 'users') : null;
+  // The useCollection hook will not run if the query is null.
+  const { data: users, loading: usersLoading } = useCollection(usersCollection);
 
   const handleTogglePremium = async (userId: string, currentPremium: boolean) => {
-    const user = users?.find((u) => u.id === userId) as AppUser | undefined;
-    if (!user) return;
+    if (!isAdmin) return;
+    const userToUpdate = users?.find((u) => u.id === userId) as AppUser | undefined;
+    if (!userToUpdate) return;
 
     const isGranting = !currentPremium;
     const userDocRef = doc(firestore, 'users', userId);
@@ -54,7 +122,7 @@ export default function UserManagementPage() {
         await updateDoc(userDocRef, { isPremium: isGranting, plan: isGranting ? 'Pro' : 'Free' });
         toast({
             title: "Premium Access Updated",
-            description: `${user.name} has been ${isGranting ? 'granted' : 'revoked from'} premium access.`,
+            description: `${userToUpdate.name} has been ${isGranting ? 'granted' : 'revoked from'} premium access.`,
         });
     } catch (e: any) {
         toast({
@@ -66,8 +134,9 @@ export default function UserManagementPage() {
   };
 
   const handleToggleBlock = async (userId: string, currentStatus: string) => {
-    const user = users?.find((u) => u.id === userId) as AppUser | undefined;
-    if (!user) return;
+    if (!isAdmin) return;
+    const userToUpdate = users?.find((u) => u.id === userId) as AppUser | undefined;
+    if (!userToUpdate) return;
     
     const isBlocking = currentStatus === 'Active';
     const newStatus = isBlocking ? 'Blocked' : 'Active';
@@ -77,7 +146,7 @@ export default function UserManagementPage() {
         await updateDoc(userDocRef, { status: newStatus });
         toast({
             title: `User ${isBlocking ? 'Blocked' : 'Unblocked'}`,
-            description: `${user.name} has been successfully ${isBlocking ? 'blocked' : 'unblocked'}.`,
+            description: `${userToUpdate.name} has been successfully ${isBlocking ? 'blocked' : 'unblocked'}.`,
             variant: isBlocking ? 'destructive' : 'default',
           });
     } catch (e: any) {
@@ -120,6 +189,18 @@ export default function UserManagementPage() {
     ))
   );
 
+  if (isCheckingAdmin || userLoading) {
+      return (
+        <div className="container mx-auto p-4 space-y-6 flex items-center justify-center min-h-[calc(100vh-200px)]">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+      )
+  }
+
+  if (!isAdmin) {
+      return <AccessDenied />;
+  }
+
   return (
     <div className="container mx-auto p-4 space-y-6">
       <div className="text-center">
@@ -157,8 +238,8 @@ export default function UserManagementPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading && renderLoadingState()}
-              {!loading && filteredUsers && filteredUsers.length > 0 && filteredUsers.map((user) => {
+              {usersLoading && renderLoadingState()}
+              {!usersLoading && filteredUsers && filteredUsers.length > 0 && filteredUsers.map((user) => {
                 const joinedDate = user.joined?.toDate ? user.joined.toDate().toLocaleDateString() : (user.joined || 'N/A');
                 const status = user.status ?? 'Active';
                 const isPremium = user.isPremium ?? false;
@@ -202,7 +283,7 @@ export default function UserManagementPage() {
                   </TableRow>
                 )
               })}
-              {!loading && (!filteredUsers || filteredUsers.length === 0) && (
+              {!usersLoading && (!filteredUsers || filteredUsers.length === 0) && (
                 <TableRow>
                     <TableCell colSpan={5} className="h-24 text-center">
                         <UserX className="mx-auto h-8 w-8 text-muted-foreground" />

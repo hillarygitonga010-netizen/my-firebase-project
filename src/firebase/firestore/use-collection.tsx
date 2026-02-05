@@ -8,17 +8,17 @@
 'use client';
 
 import { useCollection as useFirebaseCollection } from 'react-firebase-hooks/firestore';
-import type { CollectionReference, DocumentData } from 'firebase/firestore';
+import type { CollectionReference, DocumentData, Query } from 'firebase/firestore';
 
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-export function useCollection<T = DocumentData>(ref: CollectionReference<T>) {
+export function useCollection<T = DocumentData>(ref: CollectionReference<T> | Query<T> | null | undefined) {
   const [snapshot, loading, error] = useFirebaseCollection(ref);
 
   if (error) {
     const permissionError = new FirestorePermissionError({
-      path: ref.path,
+      path: ref ? (ref as Query).path : 'unknown',
       operation: 'list',
     });
     errorEmitter.emit('permission-error', permissionError);

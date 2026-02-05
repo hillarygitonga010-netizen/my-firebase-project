@@ -13,12 +13,12 @@ import type { DocumentReference, DocumentData } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-export function useDoc<T = DocumentData>(ref: DocumentReference<T>) {
+export function useDoc<T = DocumentData>(ref: DocumentReference<T> | null | undefined) {
   const [snapshot, loading, error] = useFirebaseDocument(ref);
 
   if (error) {
     const permissionError = new FirestorePermissionError({
-      path: ref.path,
+      path: ref ? ref.path : 'unknown',
       operation: 'get',
     });
     errorEmitter.emit('permission-error', permissionError);
