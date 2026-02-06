@@ -40,5 +40,7 @@ admin.auth().setCustomUserClaims(UID, { admin: true })
     console.error("❌ ERROR:", err);
     process.exit(1);
   });
-  firebase logout && firebase login
-  4/0ASc3gC30vOYQmq8NoMMkc1iuRDXUzkNK2R_vRF9GUOlYQI_QlHu4hDJnCoPQLYECc9iTqw
+  git clone https://github.com/USERNAME/REPO.git
+cd REPO
+code .
+https://github.com/hillarygitonga010-netizen/hill-tech.git
