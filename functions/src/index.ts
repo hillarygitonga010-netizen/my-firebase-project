@@ -241,7 +241,11 @@ export const useTrial = functions.https.onCall(async (_, context) => {
             throw new functions.https.HttpsError("not-found", "User document not found.");
         }
 
-        const userData = userDoc.data()!;
+        const userData = userDoc.data();
+        if (!userData) {
+            throw new functions.https.HttpsError("internal", "User data is missing or corrupt.");
+        }
+        
         let { dailyTrials, maxDailyTrials, lastTrialDate } = userData;
         const lastTrialDay = lastTrialDate ? dayjs(lastTrialDate.toDate()).tz("Africa/Nairobi").startOf("day") : null;
         
