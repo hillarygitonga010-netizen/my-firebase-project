@@ -10,12 +10,12 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const ExtractContentInputSchema = z.object({
+const ExtractContentInputSchema = z.object({
   url: z.string().url().describe('The URL to process (YouTube, video, or webpage).'),
 });
 export type ExtractContentInput = z.infer<typeof ExtractContentInputSchema>;
 
-export const ExtractContentOutputSchema = z.object({
+const ExtractContentOutputSchema = z.object({
   sourceType: z.enum(['YouTube', 'Video', 'Webpage', 'Unsupported']).describe('The detected type of the source URL.'),
   extractedText: z.string().describe('The full transcription or main text content from the source.'),
   structuredOutline: z.array(z.string()).describe('A structured list of main topics and key points from the content.'),
