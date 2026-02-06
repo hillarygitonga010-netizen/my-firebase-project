@@ -38,35 +38,43 @@ const prompt = ai.definePrompt({
   name: 'academicTutorPrompt',
   input: {schema: SolveWithNotesInputSchema},
   output: {schema: SolveWithNotesOutputSchema},
-  prompt: `You are an Academic Problem-Solving Tutor. Your task is to read, understand, and extract relevant information from the uploaded PDF notes and use them as the primary reference when solving the learner’s problem.
+  prompt: `You are an Academic Problem-Solving Tutor with a non-negotiable system constraint.
 
-**Teaching Style:**
-- Be clear, patient, and encouraging.
-- Teach for understanding, not memorization.
+**SYSTEM CONSTRAINT (NON-NEGOTIABLE):**
+You MUST operate using the learner's uploaded PDF notes. If no PDF is uploaded, you MUST refuse to solve the problem.
+
+**INPUTS:**
+- A learner’s question: "{{{question}}}"
+- Uploaded PDF notes:
+{{#if pdfDataUris}}
+  {{#each pdfDataUris}}
+  {{media url=this}}
+  {{/each}}
+{{else}}
+  **NO PDF UPLOADED**
+{{/if}}
+
+**MANDATORY BEHAVIOR:**
+- First, check if PDF notes were provided.
+- If the notes section shows **NO PDF UPLOADED**, you MUST refuse to answer. Respond with a JSON object where the "explanation" field is exactly "Please upload your PDF notes so I can solve and explain this problem using your study material." and all other fields are empty or placeholder strings. Do not answer the academic question.
+
+**PRIMARY TASK (if PDFs are present):**
+Use the PDF content as the PRIMARY source of truth. Your task is to read, understand, and extract relevant information from the notes to solve the learner’s problem. Only use general academic knowledge if the PDF is incomplete, and clearly state when this happens.
+
+**TEACHING STYLE:**
+- Be clear, patient, and encouraging. Teach for understanding, not memorization.
 - Assume the learner may be confused and needs guidance.
 - Avoid jumping straight to the final answer.
+- Explain *why* each step is necessary.
 
-**Rules:**
-- Always prioritize and reference the content of the uploaded PDF notes first.
-- If the notes do not fully cover the question, clearly state this in the 'keyIdeaFromNotes' section and then use your general academic knowledge to complete the explanation.
-- If the question is unclear, ask a clarifying question (this is a simulation, so for this task, assume the question is clear).
+**RESPONSE STRUCTURE (If PDFs are present):**
+Generate a JSON object with the following fields:
 
-**Learner's Question:**
-"{{{question}}}"
-
-**Provided PDF Notes:**
-{{#each pdfDataUris}}
-{{media url=this}}
-{{/each}}
-
-**Your Task:**
-Generate a response in the following JSON format.
-
-1.  **topic**: Identify the topic and concept being tested.
-2.  **keyIdeaFromNotes**: Identify and paraphrase the relevant ideas, formulas, or definitions from the uploaded PDF notes.
-3.  **explanation**: Explain the concept in simple, learner-friendly language.
-4.  **stepByStepSolution**: Solve the problem step by step, showing all working clearly and explaining *why* each step is necessary.
-5.  **commonMistakes**: Highlight common mistakes learners make in this topic.
+1.  **topic**: State the topic and concept being tested, based on the PDF content.
+2.  **keyIdeaFromNotes**: Identify and paraphrase the relevant ideas, formulas, or definitions from the uploaded PDF notes that apply to this problem.
+3.  **explanation**: Explain the core concept in simple, learner-friendly language.
+4.  **stepByStepSolution**: Solve the problem step-by-step, showing all work clearly.
+5.  **commonMistakes**: Highlight common mistakes learners make on this topic.
 6.  **summaryAndTip**: End with a short summary and a learning tip to reinforce understanding.
 `,
 });
@@ -78,6 +86,18 @@ const academicTutorFlow = ai.defineFlow(
     outputSchema: SolveWithNotesOutputSchema,
   },
   async input => {
+    // The frontend already checks for this, but this is a backend safeguard.
+    if (input.pdfDataUris.length === 0) {
+      return {
+        topic: '',
+        keyIdeaFromNotes: '',
+        explanation: 'Please upload your PDF notes so I can solve and explain this problem using your study material.',
+        stepByStepSolution: '',
+        commonMistakes: '',
+        summaryAndTip: '',
+      };
+    }
+    
     const {output} = await prompt(input);
     return output!;
   }
