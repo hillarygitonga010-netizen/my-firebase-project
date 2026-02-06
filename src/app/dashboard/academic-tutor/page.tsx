@@ -6,6 +6,11 @@ import {
   solveWithNotes,
   type SolveWithNotesOutput,
 } from '@/ai/flows/academic-tutor';
+import {
+  extractContentFromUrl,
+  type ExtractContentInput,
+  type ExtractContentOutput,
+} from '@/ai/flows/extract-content-from-url';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -14,8 +19,10 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   UploadCloud,
   FileText,
@@ -25,15 +32,25 @@ import {
   BookOpen,
   AlertTriangle,
   Lightbulb,
+  Link as LinkIcon,
+  Trash2
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ExportControls } from '@/components/export-controls';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import type { SolveWithNotesInput } from '@/ai/flows/academic-tutor';
 
+type InputMode = 'pdf' | 'url';
+
 export default function AcademicTutorPage() {
+  const [inputMode, setInputMode] = useState<InputMode>('pdf');
   const [question, setQuestion] = useState('');
+  const [url, setUrl] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  
+  const [extractedContent, setExtractedContent] = useState<ExtractContentOutput | null>(null);
+  const [isExtracting, setIsExtracting] = useState<boolean>(false);
+
   const [output, setOutput] = useState<SolveWithNotesOutput | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
@@ -52,9 +69,21 @@ export default function AcademicTutorPage() {
       return false;
     }
   };
+  
+  const resetInputs = () => {
+    setFiles([]);
+    setUrl('');
+    setExtractedContent(null);
+  };
+
+  const onTabChange = (value: string) => {
+    setInputMode(value as InputMode);
+    resetInputs();
+  };
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     setFiles((prevFiles) => [...prevFiles, ...acceptedFiles]);
+    setExtractedContent(null); // Clear URL content if a file is added
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -65,14 +94,45 @@ export default function AcademicTutorPage() {
   const removeFile = (fileToRemove: File) => {
     setFiles((prevFiles) => prevFiles.filter((file) => file !== fileToRemove));
   };
+  
+  const handleExtractContent = async () => {
+    if (!url.trim()) {
+        toast({ title: 'URL is empty', description: 'Please enter a valid URL to extract content.', variant: 'destructive' });
+        return;
+    }
+    
+    setIsExtracting(true);
+    setExtractedContent(null);
+    setFiles([]); // Clear file content if URL is used
+
+    try {
+        const input: ExtractContentInput = { url };
+        const result = await extractContentFromUrl(input);
+
+        if (result.sourceType === 'Unsupported' || !result.extractedText) {
+            toast({ title: 'Extraction Failed', description: result.status, variant: 'destructive' });
+        } else {
+            setExtractedContent(result);
+            toast({ title: 'Extraction Successful', description: result.status });
+        }
+    } catch (error) {
+        console.error('Error extracting content:', error);
+        toast({ title: 'Extraction Failed', description: 'An unexpected error occurred while processing the URL.', variant: 'destructive' });
+    } finally {
+        setIsExtracting(false);
+    }
+  };
 
   const handleGenerateAnswer = async () => {
+    const hasPdf = files.length > 0;
+    const hasUrlContent = !!extractedContent?.extractedText;
+
     if (!question.trim()) {
       toast({ title: 'Question is empty', description: 'Please enter the question you need help with.', variant: 'destructive' });
       return;
     }
-    if (files.length === 0) {
-      toast({ title: 'No notes provided', description: 'Please upload at least one PDF of your notes.', variant: 'destructive' });
+    if (!hasPdf && !hasUrlContent) {
+      toast({ title: 'No context provided', description: 'Please upload PDF notes or provide a URL with extracted content.', variant: 'destructive' });
       return;
     }
 
@@ -85,22 +145,25 @@ export default function AcademicTutorPage() {
     setOutput(null);
 
     try {
-      const pdfDataUris = await Promise.all(
-        files.map(
-          (file) =>
-            new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.readAsDataURL(file);
-              reader.onload = () => resolve(reader.result as string);
-              reader.onerror = (error) => reject(error);
-            })
-        )
-      );
-
       const input: SolveWithNotesInput = {
         question,
-        pdfDataUris,
       };
+
+      if(hasUrlContent) {
+        input.contextText = extractedContent.extractedText;
+      } else if (hasPdf) {
+        input.pdfDataUris = await Promise.all(
+          files.map(
+            (file) =>
+              new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result as string);
+                reader.onerror = (error) => reject(error);
+              })
+          )
+        );
+      }
 
       const result = await solveWithNotes(input);
       setOutput(result);
@@ -149,14 +212,15 @@ ${data.summaryAndTip}
     `.trim();
   };
   
-  const isButtonDisabled = isLoading || !question.trim() || files.length === 0;
+  const hasContext = files.length > 0 || !!extractedContent?.extractedText;
+  const isButtonDisabled = isLoading || isExtracting || !question.trim() || !hasContext;
 
   return (
     <div className="container mx-auto p-4 space-y-6">
       <div className="text-center">
         <h1 className="text-3xl font-headline font-bold">AI Academic Tutor</h1>
         <p className="text-muted-foreground">
-          Get expert help on your questions using your own lecture notes.
+          Get expert help on your questions using your own lecture notes or online content.
         </p>
       </div>
 
@@ -178,35 +242,73 @@ ${data.summaryAndTip}
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>2. Upload Your PDF Notes</CardTitle>
+              <CardTitle>2. Provide Your Context</CardTitle>
               <CardDescription>
-                Provide the lecture notes, textbook chapters, or articles for context.
+                Upload PDF notes or provide a URL to a video or article.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div {...getRootProps()} className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${isDragActive ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}>
-                <input {...getInputProps()} />
-                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                  <UploadCloud className="h-10 w-10" />
-                  <p>Drag & drop PDF files here, or click to select</p>
-                </div>
-              </div>
-              {files.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  <h3 className="font-semibold">Uploaded Files:</h3>
-                  {files.map((file, index) => (
-                    <div key={index} className="flex items-center justify-between gap-2 p-2 border rounded-lg bg-muted/50">
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        <FileText className="h-6 w-6 text-primary flex-shrink-0" />
-                        <span className="truncate text-sm font-medium">{file.name}</span>
-                      </div>
-                      <Button variant="ghost" size="sm" onClick={() => removeFile(file)}>
-                        Remove
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
+                <Tabs value={inputMode} onValueChange={onTabChange} className="w-full">
+                    <TabsList className='grid w-full grid-cols-2'>
+                        <TabsTrigger value="pdf"><FileText className="mr-2 h-4 w-4"/> Upload PDF(s)</TabsTrigger>
+                        <TabsTrigger value="url"><LinkIcon className="mr-2 h-4 w-4"/> Use URL</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="pdf" className="mt-4">
+                        <div {...getRootProps()} className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${isDragActive ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}>
+                            <input {...getInputProps()} />
+                            <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                            <UploadCloud className="h-10 w-10" />
+                            <p>Drag & drop PDF files here, or click to select</p>
+                            </div>
+                        </div>
+                        {files.length > 0 && (
+                            <div className="mt-4 space-y-2">
+                            <h3 className="font-semibold">Uploaded Files:</h3>
+                            {files.map((file, index) => (
+                                <div key={index} className="flex items-center justify-between gap-2 p-2 border rounded-lg bg-muted/50">
+                                <div className="flex items-center gap-2 overflow-hidden">
+                                    <FileText className="h-6 w-6 text-primary flex-shrink-0" />
+                                    <span className="truncate text-sm font-medium">{file.name}</span>
+                                </div>
+                                <Button variant="ghost" size="icon" onClick={() => removeFile(file)}>
+                                    <Trash2 className='h-4 w-4'/>
+                                </Button>
+                                </div>
+                            ))}
+                            </div>
+                        )}
+                    </TabsContent>
+                    <TabsContent value="url" className="mt-4">
+                        <div className='space-y-4'>
+                            <div className="flex items-center gap-2">
+                                <Input
+                                    type="url"
+                                    placeholder="Enter YouTube, video, or article URL"
+                                    value={url}
+                                    onChange={(e) => setUrl(e.target.value)}
+                                    disabled={isExtracting}
+                                />
+                                <Button onClick={handleExtractContent} disabled={isExtracting || !url.trim()}>
+                                    {isExtracting ? <Loader2 className="h-4 w-4 animate-spin"/> : 'Fetch'}
+                                </Button>
+                            </div>
+                            {isExtracting && (
+                                <div className="text-sm text-muted-foreground flex items-center gap-2 justify-center p-4">
+                                    <Loader2 className="h-4 w-4 animate-spin"/>
+                                    <span>Extracting and transcribing content...</span>
+                                </div>
+                            )}
+                            {extractedContent && (
+                                <div className="p-4 border rounded-md bg-muted/50 space-y-2">
+                                    <h4 className="font-semibold text-sm">Extracted Content Outline:</h4>
+                                    <ul className="list-disc list-inside text-sm text-muted-foreground">
+                                        {extractedContent.structuredOutline.map((item, i) => <li key={i}>{item}</li>)}
+                                    </ul>
+                                </div>
+                            )}
+                        </div>
+                    </TabsContent>
+                </Tabs>
             </CardContent>
           </Card>
           <Button onClick={handleGenerateAnswer} disabled={isButtonDisabled} className="w-full" size="lg">
