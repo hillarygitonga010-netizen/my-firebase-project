@@ -2,75 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // HELPER FUNCTIONS
-    function isUserAuthenticated() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isUserAuthenticated() && request.auth.uid == userId;
-    }
-    
-    // Checks for the 'admin' custom claim on the user's auth token.
-    function isAdmin() {
-      return isUserAuthenticated() && request.auth.token.admin == true;
-    }
-
-    // Prevents a regular user from modifying protected fields on their own profile.
-    function isChangingProtectedFields() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isPremium', 'dailyTrials', 'maxDailyTrials', 'status']);
-    }
-    
-    // USER MANAGEMENT RULES
     match /users/{userId} {
-      // Admins can read any user profile.
-      // Regular users can only read their own profile.
-      allow read: if isOwner(userId) || isAdmin();
-
-      // An admin can update any field.
-      // A regular user can only update their profile if they are NOT changing protected fields.
-      allow update: if isAdmin() || (isOwner(userId) && !isChangingProtectedFields());
-      
-      // A user can create their own profile document during signup.
-      allow create: if isOwner(userId);
-
-      // Nobody can delete user profiles from the client.
-      allow delete: if false;
-    }
-    
-    // Admins can list all users. Regular users cannot.
-    match /users {
-      allow list: if isAdmin();
-    }
-    
-    // PAYMENT RULES
-    match /payments/{paymentId} {
-      // Users can read their own payments. Admins can read any payment for auditing.
-      allow read: if isAdmin() || (isUserAuthenticated() && resource.data.userId == request.auth.uid);
-
-      // Payments can only be created or updated by backend functions.
-      allow create, update, delete: if false; 
+      allow read: if request.auth != null;
+      allow write: if false;
     }
 
-    // Admins can list all payments.
-    match /payments {
-      allow list: if isAdmin();
-    }
-
-    // TRIAL LOG RULES
-    match /trialLogs/{logId} {
-        // Only admins can read trial logs for auditing.
-        allow read, list: if isAdmin();
-        // Client-side writes are completely disallowed. Only backend functions can create logs.
-        allow write: if false;
-    }
-    
-    // BLOCK LOG RULES
-    match /blockLogs/{logId} {
-        // Only admins can read logs for auditing.
-        allow read, list: if isAdmin();
-        // Client-side writes are completely disallowed. Only backend can write.
-        allow write: if false;
-    }
   }
 }

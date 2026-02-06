@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   CalendarCheck,
   Loader2,
+  GraduationCap,
 } from "lucide-react";
 import {
   Card,
@@ -74,6 +75,12 @@ const features = [
     description: "Generate a personalized study plan with revision notes and practice questions.",
     href: "/dashboard/study-planner",
     icon: CalendarCheck,
+  },
+  {
+    title: "Academic Tutor",
+    description: "Get expert help on your questions using your own lecture notes.",
+    href: "/dashboard/academic-tutor",
+    icon: GraduationCap,
   },
   {
     title: "User Management",
