@@ -95,6 +95,7 @@ export default function AcademicTutorPage() {
     setFiles((prevFiles) => prevFiles.filter((file) => file !== fileToRemove));
   };
   
+  // PIPELINE A: CONTENT INGESTION - This pipeline does NOT consume trials.
   const handleExtractContent = async () => {
     if (!url.trim()) {
         toast({ title: 'URL is empty', description: 'Please enter a valid URL to extract content.', variant: 'destructive' });
@@ -123,6 +124,7 @@ export default function AcademicTutorPage() {
     }
   };
 
+  // PIPELINE B: TUTORING/REASONING - This is the ONLY pipeline that consumes a trial.
   const handleGenerateAnswer = async () => {
     const hasPdf = files.length > 0;
     const hasUrlContent = !!extractedContent?.extractedText;
@@ -136,11 +138,13 @@ export default function AcademicTutorPage() {
       return;
     }
 
+    // Step 1: Validate and consume a trial. This is the only place this happens.
     const hasTrial = await useTrial();
     if (!hasTrial) {
-      return;
+      return; // Stop if user is out of trials.
     }
 
+    // Step 2: Proceed with AI reasoning ONLY after trial is successfully consumed.
     setIsLoading(true);
     setOutput(null);
 
