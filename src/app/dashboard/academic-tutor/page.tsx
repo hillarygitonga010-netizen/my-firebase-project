@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import {
   solveWithNotes,
@@ -43,6 +43,7 @@ import type { SolveWithNotesInput } from '@/ai/flows/academic-tutor';
 type InputMode = 'pdf' | 'url';
 
 export default function AcademicTutorPage() {
+  const [isMounted, setIsMounted] = useState(false);
   const [inputMode, setInputMode] = useState<InputMode>('pdf');
   const [question, setQuestion] = useState('');
   const [url, setUrl] = useState('');
@@ -54,6 +55,10 @@ export default function AcademicTutorPage() {
   const [output, setOutput] = useState<SolveWithNotesOutput | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const useTrial = async () => {
     const useTrialFn = httpsCallable(getFunctions(), 'useTrial');
@@ -218,6 +223,56 @@ ${data.summaryAndTip}
   
   const hasContext = files.length > 0 || !!extractedContent?.extractedText;
   const isButtonDisabled = isLoading || isExtracting || !question.trim() || !hasContext;
+
+  if (!isMounted) {
+    // This skeleton is rendered on the server and initial client load to prevent hydration mismatch
+    // and provide a good loading experience without layout shift.
+    return (
+      <div className="container mx-auto p-4 space-y-6">
+        <div className="text-center">
+          <Skeleton className="h-9 w-2/5 mx-auto" />
+          <Skeleton className="h-5 w-3/5 mx-auto mt-2" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle><Skeleton className="h-7 w-1/3" /></CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-[150px] w-full" />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle><Skeleton className="h-7 w-1/3" /></CardTitle>
+                <CardDescription><Skeleton className="h-4 w-1/2" /></CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-[250px] w-full" />
+                </div>
+              </CardContent>
+            </Card>
+            <Skeleton className="h-12 w-full" />
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle><Skeleton className="h-7 w-1/3" /></CardTitle>
+              <CardDescription><Skeleton className="h-4 w-1/2" /></CardDescription>
+            </CardHeader>
+            <CardContent className="min-h-[700px]">
+              <div className="text-center text-muted-foreground min-h-[700px] flex flex-col items-center justify-center border rounded-md">
+                <GraduationCap className="h-12 w-12 mb-4" />
+                <p>Your explanation will appear here.</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-4 space-y-6">
